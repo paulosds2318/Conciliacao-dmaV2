@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RequestAuditList } from "@/components/request-audit-list";
-import { useConfirmation } from "@/components/confirmation-provider";
+import { useConfirmation, useReasonPrompt } from "@/components/confirmation-provider";
 import { personName } from "@/lib/person-name";
 import { REQUEST_STATUS_LABELS } from "@/lib/services/request-status";
 import { MAX_BATCH_SIZE, batchConfirmation, hasDivergence } from "@/lib/services/batch-approval";
 import { newBatchState, saveBatchState } from "@/lib/services/batch-session";
 import { takeQueueFlash } from "@/lib/services/queue-flash";
+import { ARCHIVABLE_STATUSES } from "@/lib/services/request-policy";
 
 type RequestRow = {
   id: string;
@@ -63,6 +64,8 @@ export function RequestList({ adminQueue = false, initialView = "pending" }: { a
   const [pageSize, setPageSize] = useState(25);
   const [page, setPage] = useState(1);
   const confirm = useConfirmation();
+  const askReason = useReasonPrompt();
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Aviso deixado pela tela de detalhe ao aprovar uma solicitação e voltar para a fila.
@@ -183,6 +186,34 @@ export function RequestList({ adminQueue = false, initialView = "pending" }: { a
     // A página do lote executa a aprovação e mostra o andamento e o resultado de cada solicitação.
     saveBatchState(newBatchState(rows.map((item) => ({ id: item.id, label: item.contractName, actionType: item.actionType }))));
     router.push("/analise/lote");
+  }
+  /** Exclui da lista de devolvidas: a solicitação é arquivada e continua no histórico (acompanhamento geral). */
+  async function archiveRequest(item: RequestRow) {
+    const reason = await askReason({
+      title: "Excluir solicitação?",
+      description: `A solicitação ${item.contractName} sai da lista de devolvidas e fica arquivada no histórico (Acompanhamento geral), com o motivo informado e o seu nome. Nada é apagado: os documentos e o histórico continuam guardados.`,
+      reasonLabel: "Motivo da exclusão",
+      reasonPlaceholder: "Ex.: solicitação duplicada, atendente não vai corrigir.",
+      confirmLabel: "Excluir e arquivar",
+      danger: true,
+    });
+    if (!reason) return;
+    setArchivingId(item.id);
+    try {
+      const response = await fetch(`/api/requests/${item.id}/archive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(data?.error || "Não foi possível excluir a solicitação.");
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      setActionMessage(`Solicitação ${item.contractName} excluída e arquivada no histórico (Acompanhamento geral).`);
+    } catch (reason) {
+      setActionMessage(reason instanceof Error ? reason.message : "Não foi possível excluir a solicitação.");
+    } finally {
+      setArchivingId(null);
+    }
   }
   async function exportExcel() {
     try {
@@ -516,6 +547,17 @@ export function RequestList({ adminQueue = false, initialView = "pending" }: { a
                   <td>{dateLabel(item.updatedAt)}</td>
                   <td className="table-actions">
                     <Link href={`/solicitacoes/${item.id}`}>Abrir</Link>
+                    {adminQueue && adminView === "returned" && ARCHIVABLE_STATUSES.includes(item.status) && (
+                      <button
+                        type="button"
+                        className="button danger"
+                        aria-label={`Excluir ${item.contractName}`}
+                        disabled={archivingId === item.id}
+                        onClick={() => void archiveRequest(item)}
+                      >
+                        {archivingId === item.id ? "Excluindo…" : "Excluir"}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

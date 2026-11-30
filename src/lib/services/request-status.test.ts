@@ -17,3 +17,19 @@ describe("wasAutoApproved", () => {
     assert.equal(wasAutoApproved("2026-11-03T10:00:00Z", "2026-11-03T12:00:00Z"), false);
   });
 });
+
+describe("arquivamento (excluir das devolvidas)", () => {
+  it("devolvida, com falha de análise ou cancelada podem ser arquivadas, e a arquivada é definitiva", async () => {
+    const { canTransition } = await import("./request-status.ts");
+    for (const from of ["REJECTED", "ANALYSIS_FAILED", "CANCELLED"] as const) assert.equal(canTransition(from, "ARCHIVED"), true, from);
+    for (const from of ["ANALYZING", "PENDING_REVIEW", "EXECUTING", "COMPLETED", "EXECUTION_FAILED", "EXECUTION_UNCERTAIN"] as const)
+      assert.equal(canTransition(from, "ARCHIVED"), false, from);
+    assert.deepEqual((await import("./request-status.ts")).TRANSITIONS.ARCHIVED, []);
+  });
+  it("os status arquiváveis da política têm transição para ARCHIVED e a arquivada tem rótulo", async () => {
+    const { ARCHIVABLE_STATUSES } = await import("./request-policy.ts");
+    const { canTransition, REQUEST_STATUS_LABELS } = await import("./request-status.ts");
+    for (const status of ARCHIVABLE_STATUSES) assert.equal(canTransition(status as "REJECTED", "ARCHIVED"), true, status);
+    assert.match(REQUEST_STATUS_LABELS.ARCHIVED, /^Arquivada/);
+  });
+});

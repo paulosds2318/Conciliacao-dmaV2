@@ -43,7 +43,7 @@ function browserPath() {
 /** Remove os dados de teste (usuários @local.test e solicitações q1 a q3) do banco local. */
 function cleanup() {
   const sql =
-    "delete from audit_events where \"requestId\" in ('q1','q2','q3'); delete from dma_requests where id in ('q1','q2','q3'); " +
+    "delete from audit_events where \"requestId\" in ('q1','q2','q3','q4'); delete from dma_requests where id in ('q1','q2','q3','q4'); " +
     "delete from audit_events where \"actorId\" in (select id from users where email like '%@local.test'); delete from users where email like '%@local.test';";
   docker("exec", DB, "psql", "-U", DB_USER, "-d", DB_NAME, "-c", sql);
 }

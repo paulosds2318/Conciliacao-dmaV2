@@ -503,11 +503,23 @@ export function RequestDetail() {
           </p>
         </div>
         <span className="status status-pendente">
-          {latest?.status === "AUTO_REJECTED"
+          {item.status === "REJECTED" && latest?.status === "AUTO_REJECTED"
             ? "Recusada automaticamente pela análise documental"
             : requestStatusLabels[item.status] || "Status não reconhecido"}
         </span>
       </header>
+      {item.status === "ARCHIVED" &&
+        (() => {
+          const archived = [...item.auditEvents].reverse().find((event) => event.event === "REQUEST_ARCHIVED");
+          return (
+            <div className="notice" role="status">
+              Esta solicitação foi excluída das devolvidas e está arquivada no histórico
+              {archived?.actor?.name ? ` por ${archived.actor.name}` : ""}
+              {archived ? ` em ${new Date(archived.createdAt).toLocaleString("pt-BR")}` : ""}
+              {archived?.details?.reason ? `. Motivo: ${archived.details.reason}` : "."}
+            </div>
+          );
+        })()}
       {processing && (
         <div className="notice" role="status">
           {item.status === "ANALYZING"
@@ -576,7 +588,7 @@ export function RequestDetail() {
             {requiresVoucher(item.actionType)
               ? "Confira se o contrato anexado é o mesmo validado no Coral e envie documentos legíveis com nome completo e CPF do cliente nos dois documentos."
               : "Confira se o contrato anexado é o mesmo validado no Coral e se o número do contrato está legível."}{" "}
-            Depois, use “Corrigir e reabrir”.
+            {item.status === "REJECTED" ? "Depois, use “Corrigir e reabrir”." : ""}
           </p>
         </section>
       )}

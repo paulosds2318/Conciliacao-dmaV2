@@ -21,6 +21,10 @@ Identificação do parceiro para a aprovação automática: em voucher PDF com t
 
 Ao confirmar, abre a página do lote (`/analise/lote`), no mesmo estilo da página das ações por planilha: cartões de resumo (concluídas, falhas, não confirmadas, aguardando/não processadas), barra de progresso e uma tabela com uma linha por solicitação (contrato, ação, status e detalhe, com link para abrir). O lote roda no navegador, uma solicitação por vez; “Parar após esta” interrompe e o resultado pode ser baixado em CSV. Se a página for recarregada no meio, o lote não é retomado: a solicitação em andamento aparece como “não confirmada” (confira antes de aprovar de novo) e as que aguardavam ficam pendentes na fila.
 
+## Excluir solicitação devolvida (arquivar)
+
+Na aba **Devolvidas e canceladas** da fila do administrador, cada solicitação devolvida (recusada, com análise não concluída ou cancelada) tem o botão **Excluir**. Excluir **arquiva**: a solicitação vai para o status `ARCHIVED` ("Arquivada"), sai da lista de devolvidas e continua guardada no histórico (Acompanhamento geral), com os documentos, as análises e os eventos. O administrador informa o motivo, que fica registrado com o status anterior e o nome de quem excluiu (evento `REQUEST_ARCHIVED`). A tela de detalhe da arquivada mostra quem, quando e por quê. Arquivada é definitivo: não reabre, não corrige e não aprova. Só o administrador exclui; a rota é `POST /api/requests/{id}/archive`.
+
 ## Motivos da recusa automática
 
 Na recusa por dados de identificação (CPF, nome e código da reserva), o primeiro motivo explica a regra (nenhum desses dados confere) e vêm em seguida o que está divergente, com o valor lido no voucher e no contrato (código da reserva, nome, CPF), e o que não foi encontrado em um ou nos dois documentos. A recusa continua acontecendo só quando falta algum dado; divergência com todos os dados presentes segue para o administrador.

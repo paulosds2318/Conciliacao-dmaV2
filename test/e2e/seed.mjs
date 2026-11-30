@@ -1,5 +1,5 @@
 // Dados FICTÍCIOS dos testes de tela. Roda DENTRO do container do app (o runner copia e executa este arquivo).
-// Cria dois usuários de teste (@local.test) e três solicitações: q1 (aprovável), q2 (sem id do Coral: dá erro) e q3 (recusada).
+// Cria dois usuários de teste (@local.test) e quatro solicitações: q1 (aprovável), q2 (sem id do Coral: dá erro), q3 (recusada, para a aprovação forçada) e q4 (recusada, para excluir).
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
@@ -41,6 +41,7 @@ const rows = [
   ["q1", "FOR710001-26", "PENDING_REVIEW", "id-q1"],
   ["q2", "FOR710002-26", "PENDING_REVIEW", null],
   ["q3", "FOR710003-26", "REJECTED", "id-q3"],
+  ["q4", "FOR710004-26", "REJECTED", "id-q4"],
 ];
 for (const [id, contractName, status, coralContractId] of rows) {
   const when = new Date(Date.now() - 5 * 60_000);

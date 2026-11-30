@@ -100,4 +100,59 @@ export async function runFlows({ page, base, docs, password, report }) {
     flash2.includes("Solicitação FOR710003-26 (Desconsiderar DMA) aprovada por aprovação forçada e concluída no Coral."),
     flash2.slice(0, 170),
   );
+
+  // ===== E. Excluir uma solicitação devolvida: sai da lista e fica arquivada no histórico =====
+  await page.navigate(`${base}/analise?aba=devolvidas`);
+  const returnedText = await page.text("main");
+  check(
+    "devolvidas: a solicitação recusada aparece com o botão Excluir",
+    returnedText.includes("FOR710004-26") && (await page.evaluate(`!!document.querySelector('button[aria-label="Excluir FOR710004-26"]')`)),
+  );
+  await page.evaluate(`document.querySelector('button[aria-label="Excluir FOR710004-26"]').click()`);
+  await page.sleep(700);
+  const archiveDialog = await page.text('[role="dialog"]');
+  check(
+    "excluir: o diálogo explica que fica arquivada no histórico e pede o motivo",
+    archiveDialog.includes("Excluir solicitação?") &&
+      archiveDialog.includes("arquivada no histórico") &&
+      archiveDialog.toLowerCase().includes("motivo da exclusão"),
+    archiveDialog,
+  );
+  await page.setValue("[role=dialog] textarea", "Solicitação duplicada, o atendente não vai corrigir.");
+  await page.click("Excluir e arquivar", 'document.querySelector("[role=dialog]")');
+  check(
+    "excluir: sai da lista de devolvidas",
+    await page.waitFor(
+      `!document.body.innerText.includes("FOR710004-26") || document.body.innerText.includes("excluída e arquivada")`,
+      20000,
+    ),
+  );
+  await page.sleep(800);
+  const afterArchive = await page.text("main");
+  check(
+    "excluir: mensagem de confirmação e a linha some da lista",
+    afterArchive.includes("Solicitação FOR710004-26 excluída e arquivada no histórico") &&
+      !(await page.evaluate(`!!document.querySelector('button[aria-label="Excluir FOR710004-26"]')`)),
+    afterArchive.slice(0, 200),
+  );
+  await page.navigate(`${base}/analise?aba=geral`);
+  await page.sleep(1500);
+  const history = await page.text("main");
+  check(
+    "histórico (acompanhamento geral): a solicitação continua lá como Arquivada",
+    history.includes("FOR710004-26") && history.includes("Arquivada"),
+    history.slice(0, 200),
+  );
+  await page.navigate(`${base}/solicitacoes/q4`);
+  const archivedDetail = await page.text("main");
+  check(
+    "detalhe da arquivada: mostra quem, quando e o motivo",
+    archivedDetail.includes("excluída das devolvidas e está arquivada no histórico") &&
+      archivedDetail.includes("Motivo: Solicitação duplicada"),
+    archivedDetail.slice(0, 220),
+  );
+  check(
+    "detalhe da arquivada: sem painéis de ação (forçar aprovação, corrigir)",
+    !archivedDetail.includes("Aprovar mesmo assim") && !archivedDetail.includes("Corrigir e reabrir"),
+  );
 }

@@ -83,6 +83,8 @@ export async function runAccessibility({ page, base, password, report, axeSource
     await page.evaluate(`document.querySelector("td.batch-check input")?.click()`);
     await page.sleep(500);
     await audit(page, axeSource, report, `Fila com seleção (${mode.name})`);
+    await page.navigate(`${base}/analise?aba=devolvidas`);
+    await audit(page, axeSource, report, `Fila de devolvidas com Excluir (${mode.name})`);
     await page.navigate(`${base}/solicitacoes/q1`);
     await page.click("Validar e executar ação");
     await page.sleep(700);
