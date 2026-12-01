@@ -43,12 +43,12 @@ A consulta do contrato no Coral (`GET /api/rentagreement/{CONTRATO}`) traz, na r
 
 | Campo do Coral | Significado | O app mostra |
 |---|---|---|
-| `regardDma` verdadeiro | "Considerar DMA" marcado na edição do contrato. Força o contrato a contar no DMA e vence as outras regras, inclusive `dma = true`. Só essa tela o marca; a ação `REGARD` do endpoint **não** o define. | Considerar DMA |
-| `dma` verdadeiro (com `regardDma` falso) | Contrato desconsiderado. A ação `DISREGARD` grava `dma = true` e zera `regardDma`. | Desconsiderar DMA |
-| `dma` e `regardDma` falsos | Sem ação de DMA (padrão). É o estado em que um contrato fica depois de um `REGARD` feito pelo app, porque `REGARD` só grava `dma = false`. | Sem ação de DMA (padrão) |
+| `regardDma` verdadeiro | **Considerar DMA.** Força o contrato a contar no DMA e vence as outras regras, inclusive `dma = true`. É marcado pela ação `REGARD` do endpoint (e também pela edição do contrato no Coral). | Considerar DMA |
+| `dma` verdadeiro (com `regardDma` falso) | **Desconsiderar DMA.** A ação `DISREGARD` grava `dma = true` e zera `regardDma`. | Desconsiderar DMA |
+| `dma` e `regardDma` falsos | Sem ação de DMA (padrão): um contrato que nunca recebeu ação de DMA. | Sem ação de DMA (padrão) |
 
-Consequência para a operação: **"Considerar DMA" pelo app desfaz a desconsideração, mas não marca o "Considerar DMA" da edição do contrato**. Depois de um `DISREGARD`, o `REGARD` não devolve o `regardDma` que existia antes.
+**Conferido na homologação em 01/12/2026**, no contrato `REC001102-26`, com ações feitas só pelo app (Ação manual): `REGARD` deixou `dma = false` e `regardDma = true`; `DISREGARD` deixou `dma = true` e `regardDma = false`; um novo `REGARD` voltou a `regardDma = true`. Ou seja, "Considerar DMA" e "Desconsiderar DMA" pelo app se refletem na consulta como esperado. A equipe do Coral havia informado que o `REGARD` só grava `dma = false` e não marca `regardDma`; na homologação isso **não se confirmou**. Vale confirmar com o Coral se a produção se comporta igual.
 
 **Premiável:** vem do `awardable` do acordo comercial do contrato, em `cdpData.awardable` (`"yes"` ou `"no"`). O `awardable` da raiz da resposta e o de `optionals` não valem para isso.
 
-Conferido na homologação (REC000605-26 e REC001097-26, ambos com acordo `2DIRIGEM`): padrão e desconsiderado, os dois premiáveis, batendo com a tela do Coral. O caso `regardDma = true` segue a regra informada pela equipe do Coral e ainda não foi visto num contrato real; para vê-lo na homologação, marque "Considerar DMA" na edição de um contrato (exige a permissão `EDIT_*_REGARD_DMA`).
+Premiável conferido na homologação: REC000605-26 e REC001097-26 (acordo `2DIRIGEM`) batem com a tela do Coral, que mostra "Premiável: Sim" nos dois. No REC001102-26, que mudou de situação três vezes durante o teste, o `cdpData.awardable` ficou `"yes"` o tempo todo, enquanto o `awardable` da raiz foi `"no"` só enquanto o contrato estava desconsiderado e `"yes"` nos outros estados. Por isso o `awardable` da raiz não serve como "premiável".

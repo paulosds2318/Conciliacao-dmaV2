@@ -217,8 +217,8 @@ export async function applyDmaEligibility(rentAgreementId: string, action: DmaAc
 /**
  * Contrato premiável, pelo `awardable` do acordo comercial do contrato (`cdpData`, "yes" ou "no"); null quando não vem.
  * Conferido na tela do Coral nos dois contratos da homologação: ambos "Premiável: Sim", com `cdpData.awardable = "yes"`.
- * Não usar o `awardable` da raiz da resposta: ele varia por contrato e deu "no" no REC001097-26, que a tela do Coral mostra
- * como premiável (parece ser o efeito de o contrato estar desconsiderado no DMA, mas isso é hipótese). O `awardable` de
+ * Não usar o `awardable` da raiz da resposta: ele acompanha a situação de DMA (no REC001102-26 foi "no" só enquanto o contrato estava
+ * desconsiderado) e deu "no" no REC001097-26, que a tela do Coral mostra como premiável. O `awardable` de
  * `optionals` é do opcional.
  */
 export function extractAwardable(payload: unknown): boolean | null {
@@ -238,13 +238,15 @@ export function extractAwardable(payload: unknown): boolean | null {
 export type DmaCurrentStatus = "CONSIDERAR" | "DESCONSIDERAR" | "NEUTRO" | "UNKNOWN";
 
 /**
- * Situação de DMA pelos campos reais do Coral, na raiz do contrato. Regras informadas pela equipe do Coral:
- * - `regardDma` (regard_dma) verdadeiro é o "Considerar DMA" marcado na edição do contrato: força o contrato a contar no DMA e
- *   vence as outras regras, inclusive `dma = true`. Só é marcado por essa tela; a ação REGARD do endpoint não o define.
- * - `dma` verdadeiro: contrato desconsiderado (a ação DISREGARD grava dma = true e zera regardDma; a ação REGARD grava dma = false).
- * - Os dois falsos: sem ação de DMA (padrão). É o estado em que um contrato fica depois de um REGARD feito por este app.
- * Conferido na homologação em dois contratos: desconsiderado (dma=true, regardDma=false) e padrão (dma=false, regardDma=false).
- * O caso regardDma=true segue a regra do Coral, mas ainda não foi visto num contrato real.
+ * Situação de DMA pelos campos reais do Coral, na raiz do contrato:
+ * - `regardDma` verdadeiro: "Considerar DMA". Força o contrato a contar no DMA e vence as outras regras, inclusive `dma = true`.
+ *   É marcado pela ação REGARD do endpoint e também pela edição do contrato no Coral.
+ * - `dma` verdadeiro (com `regardDma` falso): contrato desconsiderado. A ação DISREGARD grava dma = true e zera regardDma.
+ * - Os dois falsos: sem ação de DMA (padrão), como um contrato que nunca recebeu ação.
+ * Conferido na homologação em 01/12/2026, no contrato REC001102-26, com ações feitas só pelo app: REGARD deixou dma=false e
+ * regardDma=true; DISREGARD deixou dma=true e regardDma=false; REGARD de novo voltou a regardDma=true. A equipe do Coral havia
+ * informado que o REGARD só grava dma = false e não marca regardDma: na homologação isso não se confirmou. Confirmar com o Coral
+ * se a produção se comporta igual.
  */
 function coralDmaFlags(payload: unknown): { status: DmaCurrentStatus; sourceField: string } | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
