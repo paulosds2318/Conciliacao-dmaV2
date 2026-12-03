@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { extractAwardable, extractDmaCurrentStatus } from "./coral.ts";
+import { describeAwardableFields, extractAwardable, extractDmaCurrentStatus } from "./coral.ts";
 
 /** Recortes (sem dados pessoais) das respostas reais do Coral de homologação para os dois contratos consultados. */
 const DESCONSIDERADO = { id: "x", status: "FINISHED", dma: true, regardDma: false, isExempt: false, awardable: "no" };
@@ -53,5 +53,40 @@ describe("premiável pelo awardable do acordo comercial (cdpData)", () => {
     assert.equal(extractAwardable({ cdpData: {} }), null);
     assert.equal(extractAwardable({ cdpData: { awardable: "talvez" } }), null);
     assert.equal(extractAwardable(null), null);
+  });
+});
+
+describe("diagnóstico do premiável", () => {
+  const SAMPLE = {
+    awardable: "no",
+    customer: { name: "NOME QUE NAO DEVE APARECER", documentNumber: "00000000000" },
+    cdpData: { code: "2DIRIGEM", awardable: "yes", description: "Texto livre" },
+    optionals: [{ awardable: "yes", id: 1 }],
+    comment: "texto livre do contrato",
+  };
+  it("lista onde há campos de premiação, com valores curtos, e só nomes do resto", () => {
+    const result = describeAwardableFields(SAMPLE);
+    assert.deepEqual(result.camposDePremiacao.map((entry) => `${entry.caminho}=${entry.valor}`).sort(), [
+      "awardable=no",
+      "cdpData.awardable=yes",
+      "optionals[0].awardable=yes",
+    ]);
+    assert.equal(result.cdpDataPresente, true);
+    assert.deepEqual(result.chavesDeCdpData, ["code", "awardable", "description"]);
+    assert.ok(result.chavesNaRaiz.includes("customer"));
+  });
+  it("não devolve nenhum valor de dado do cliente nem texto livre", () => {
+    const text = JSON.stringify(describeAwardableFields(SAMPLE));
+    for (const secret of ["NOME QUE NAO DEVE APARECER", "00000000000", "texto livre do contrato", "Texto livre"])
+      assert.ok(!text.includes(secret), secret);
+  });
+  it("sem cdpData e sem campo de premiação: informa a estrutura vazia", () => {
+    const result = describeAwardableFields({ dma: true, status: "OPEN" });
+    assert.deepEqual(result, { camposDePremiacao: [], cdpDataPresente: false, chavesDeCdpData: [], chavesNaRaiz: ["dma", "status"] });
+    assert.deepEqual(describeAwardableFields(null).camposDePremiacao, []);
+  });
+  it("ignora valores longos ou com números em campos de premiação (podem ser texto livre)", () => {
+    const result = describeAwardableFields({ premioDescricao: "Um texto bem longo de descricao", awardableNote: "abc123" });
+    assert.deepEqual(result.camposDePremiacao, []);
   });
 });

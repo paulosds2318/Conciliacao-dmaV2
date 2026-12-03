@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAllowed } from "@/lib/server/auth";
 import { apiError } from "@/lib/server/http";
-import { extractAwardable, extractDmaCurrentStatus, lookupContract } from "@/lib/server/coral";
+import { describeAwardableFields, extractAwardable, extractDmaCurrentStatus, lookupContract } from "@/lib/server/coral";
 import { checkContractAccess } from "@/lib/server/store-access";
 export async function GET(request: NextRequest) {
   const user = await isAllowed(["attendant", "admin"]);
@@ -24,6 +24,10 @@ export async function GET(request: NextRequest) {
         statusSourceField: dma.sourceField,
         awardable: extractAwardable(contract.raw),
       },
+      // Só para o administrador, e só quando o premiável não veio: onde o Coral trouxe campos de premiação (nomes e valores curtos).
+      ...(user.role === "admin" && extractAwardable(contract.raw) === null
+        ? { diagnosticoPremiavel: describeAwardableFields(contract.raw) }
+        : {}),
     });
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Falha ao consultar o Coral.", 502);

@@ -221,6 +221,42 @@ export async function applyDmaEligibility(rentAgreementId: string, action: DmaAc
  * desconsiderado) e deu "no" no REC001097-26, que a tela do Coral mostra como premiável. O `awardable` de
  * `optionals` é do opcional.
  */
+/**
+ * Diagnóstico para o administrador quando o premiável não vem: mostra onde a resposta do Coral traz campos de premiação e como é a
+ * estrutura, sem nenhum dado do cliente. Devolve só nomes de campos e, dos campos de premiação, valores curtos de enumeração ou
+ * booleanos (ex.: "yes", "no", true). Não lê nem devolve texto livre.
+ */
+export function describeAwardableFields(payload: unknown) {
+  const row = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : {};
+  const matches: Array<{ caminho: string; valor: string | boolean | number }> = [];
+  const AWARD_KEY = /award|premi|prize|reward|bonus|eligib/i;
+  const walk = (value: unknown, path: string, depth: number) => {
+    if (!value || typeof value !== "object" || depth > 6 || matches.length >= 30) return;
+    if (Array.isArray(value)) {
+      value.slice(0, 3).forEach((entry, index) => walk(entry, `${path}[${index}]`, depth + 1));
+      return;
+    }
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      const where = path ? `${path}.${key}` : key;
+      if (
+        AWARD_KEY.test(key) &&
+        (typeof child === "boolean" || typeof child === "number" || (typeof child === "string" && /^[A-Za-z_ -]{1,12}$/.test(child)))
+      )
+        matches.push({ caminho: where, valor: child as string | boolean | number });
+      walk(child, where, depth + 1);
+    }
+  };
+  walk(row, "", 0);
+  const cdp =
+    row.cdpData && typeof row.cdpData === "object" && !Array.isArray(row.cdpData) ? (row.cdpData as Record<string, unknown>) : null;
+  return {
+    camposDePremiacao: matches,
+    cdpDataPresente: cdp !== null,
+    chavesDeCdpData: cdp ? Object.keys(cdp).slice(0, 80) : [],
+    chavesNaRaiz: Object.keys(row).slice(0, 150),
+  };
+}
+
 export function extractAwardable(payload: unknown): boolean | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
   const cdp = (payload as Record<string, unknown>).cdpData;
