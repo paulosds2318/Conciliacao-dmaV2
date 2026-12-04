@@ -1,4 +1,5 @@
 "use client";
+import { awardableHeadline, awardableNote, awardableText, type Awardable } from "@/lib/awardable";
 import { useState } from "react";
 import { FileAttachmentField } from "@/components/file-attachment-field";
 
@@ -10,10 +11,9 @@ type Result = {
   status: Status;
   sourceField?: string | null;
   /** Contrato premiável no Coral: true, false ou null quando o Coral não informa. */
-  awardable?: boolean | null;
+  awardable?: Awardable | null;
   message?: string;
 };
-const awardableLabel = (value: boolean | null | undefined) => (value === true ? "Sim" : value === false ? "Não" : "—");
 const statusLabels: Record<Status, string> = {
   CONSIDERAR: "Considerar DMA",
   DESCONSIDERAR: "Desconsiderar DMA",
@@ -65,7 +65,7 @@ export function ContractStatusChecker() {
   async function queryOne(contractNumber: string): Promise<Omit<Result, "rowNumber">> {
     const response = await fetch(`/api/contracts/status?number=${encodeURIComponent(contractNumber)}`);
     const data = (await response.json()) as {
-      contract?: { number: string; currentDmaStatus: Status; statusSourceField: string | null; awardable?: boolean | null };
+      contract?: { number: string; currentDmaStatus: Status; statusSourceField: string | null; awardable?: Awardable | null };
       error?: string;
     };
     if (!response.ok || !data.contract) throw new Error(data.error || `Falha HTTP ${response.status}.`);
@@ -158,7 +158,7 @@ export function ContractStatusChecker() {
         String(row.rowNumber),
         row.contractNumber,
         statusLabels[row.status],
-        awardableLabel(row.awardable),
+        awardableText(row.awardable),
         row.sourceField || "",
         row.message || "",
       ]),
@@ -290,7 +290,10 @@ export function ContractStatusChecker() {
                     <td>{row.rowNumber}</td>
                     <td className="strong">{row.contractNumber}</td>
                     <td>{statusLabels[row.status]}</td>
-                    <td>{awardableLabel(row.awardable)}</td>
+                    <td>
+                      {awardableHeadline(row.awardable)}
+                      {awardableNote(row.awardable) && <small className="subcell">{awardableNote(row.awardable)}</small>}
+                    </td>
                     <td>{row.sourceField || "—"}</td>
                     <td>{row.message || "—"}</td>
                   </tr>

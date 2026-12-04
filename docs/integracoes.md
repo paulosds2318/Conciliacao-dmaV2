@@ -49,6 +49,14 @@ A consulta do contrato no Coral (`GET /api/rentagreement/{CONTRATO}`) traz, na r
 
 **Conferido na homologação em 01/12/2026**, no contrato `REC001102-26`, com ações feitas só pelo app (Ação manual): `REGARD` deixou `dma = false` e `regardDma = true`; `DISREGARD` deixou `dma = true` e `regardDma = false`; um novo `REGARD` voltou a `regardDma = true`. Ou seja, "Considerar DMA" e "Desconsiderar DMA" pelo app se refletem na consulta como esperado. A equipe do Coral havia informado que o `REGARD` só grava `dma = false` e não marca `regardDma`; na homologação isso **não se confirmou**. Vale confirmar com o Coral se a produção se comporta igual.
 
-**Premiável:** vem do `awardable` do acordo comercial do contrato, em `cdpData.awardable` (`"yes"` ou `"no"`). O `awardable` da raiz da resposta e o de `optionals` não valem para isso.
+**Premiável:** vem do `awardable` do acordo comercial do contrato, em `cdpData.awardable`, que tem três valores:
 
-Premiável conferido na homologação: REC000605-26 e REC001097-26 (acordo `2DIRIGEM`) batem com a tela do Coral, que mostra "Premiável: Sim" nos dois. No REC001102-26, que mudou de situação três vezes durante o teste, o `cdpData.awardable` ficou `"yes"` o tempo todo, enquanto o `awardable` da raiz foi `"no"` só enquanto o contrato estava desconsiderado e `"yes"` nos outros estados. Por isso o `awardable` da raiz não serve como "premiável".
+| Valor no Coral | Tela do Coral | O app mostra |
+|---|---|---|
+| `yes` | Premiável: Sim | Sim |
+| `no` | Premiável: Não | Não |
+| `voucher-required` | Premiável: Sim, necessário voucher para exclusão | Sim, com a observação "necessário voucher para exclusão" (no CSV: "Sim, necessário voucher para exclusão") |
+
+Um código que o app não conhece aparece como veio, e a falta do campo aparece como "—". O `awardable` da raiz da resposta e o de `optionals` não valem para isso: o da raiz acompanha a situação de DMA (ficou `"no"` em contratos desconsiderados que a tela do Coral mostra como premiáveis).
+
+Conferido: REC000605-26 e REC001097-26 na homologação (acordo `2DIRIGEM`, `yes`) e FOR025980-26 em produção (acordo `BSPTWEB`, `voucher-required`), todos batendo com a tela do Coral. Se o premiável não vier, o administrador vê, na própria resposta de `/api/contracts/status`, o bloco `diagnosticoPremiavel` com os campos de premiação que o Coral devolveu (só nomes, códigos curtos e tipos, nunca dados do cliente).

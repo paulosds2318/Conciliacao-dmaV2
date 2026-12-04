@@ -42,16 +42,25 @@ describe("situação de DMA pelos campos reais do Coral (dma e regardDma)", () =
 
 describe("premiável pelo awardable do acordo comercial (cdpData)", () => {
   it("lê o awardable de cdpData e ignora o da raiz e o dos opcionais (caso real REC001097-26: raiz no, cdpData yes)", () => {
-    assert.equal(extractAwardable({ awardable: "no", cdpData: { awardable: "yes" }, optionals: [{ awardable: "no" }] }), true);
-    assert.equal(extractAwardable({ awardable: "yes", cdpData: { awardable: "no" }, optionals: [{ awardable: "yes" }] }), false);
+    assert.equal(extractAwardable({ awardable: "no", cdpData: { awardable: "yes" }, optionals: [{ awardable: "no" }] })?.status, "YES");
+    assert.equal(extractAwardable({ awardable: "yes", cdpData: { awardable: "no" }, optionals: [{ awardable: "yes" }] })?.status, "NO");
   });
-  it("aceita variações e devolve nulo quando não vem ou não se entende", () => {
-    assert.equal(extractAwardable({ cdpData: { awardable: " YES " } }), true);
-    assert.equal(extractAwardable({ cdpData: { awardable: "sim" } }), true);
-    assert.equal(extractAwardable({ cdpData: { awardable: false } }), false);
+  it("caso real de produção FOR025980-26: cdpData voucher-required (raiz no) é premiável com voucher para exclusão", () => {
+    const result = extractAwardable({
+      awardable: "no",
+      cdpData: { code: "BSPTWEB", awardable: "voucher-required" },
+      optionals: [{ awardable: "voucher-required" }],
+    });
+    assert.deepEqual(result, { status: "VOUCHER_REQUIRED", code: "voucher-required" });
+  });
+  it("aceita variações e devolve nulo quando não vem; um código desconhecido aparece como veio", () => {
+    assert.equal(extractAwardable({ cdpData: { awardable: " YES " } })?.status, "YES");
+    assert.equal(extractAwardable({ cdpData: { awardable: "sim" } })?.status, "YES");
+    assert.equal(extractAwardable({ cdpData: { awardable: false } })?.status, "NO");
     assert.equal(extractAwardable({ awardable: "yes" }), null);
     assert.equal(extractAwardable({ cdpData: {} }), null);
-    assert.equal(extractAwardable({ cdpData: { awardable: "talvez" } }), null);
+    assert.equal(extractAwardable({ cdpData: { awardable: null } }), null);
+    assert.deepEqual(extractAwardable({ cdpData: { awardable: "talvez" } }), { status: "OTHER", code: "talvez" });
     assert.equal(extractAwardable(null), null);
   });
 });

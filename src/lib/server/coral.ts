@@ -1,3 +1,4 @@
+import { parseAwardable, type Awardable } from "@/lib/awardable";
 import type { DmaAction } from "@/lib/integrations/coral";
 import { parseStoreCode, type StoreCode } from "@/lib/stores";
 import { coralAuth, CoralAuthError, hasCoralCredentials } from "@/lib/server/coral-auth";
@@ -215,12 +216,20 @@ export async function applyDmaEligibility(rentAgreementId: string, action: DmaAc
 }
 
 /**
- * Contrato premiável, pelo `awardable` do acordo comercial do contrato (`cdpData`, "yes" ou "no"); null quando não vem.
- * Conferido na tela do Coral nos dois contratos da homologação: ambos "Premiável: Sim", com `cdpData.awardable = "yes"`.
+ * Premiável do contrato, pelo `awardable` do acordo comercial do contrato (`cdpData`): "yes", "no" ou "voucher-required"; null quando
+ * não vem. Conferido na tela do Coral: REC000605-26 e REC001097-26 (homologação, "yes") e FOR025980-26 (produção, acordo BSPTWEB,
+ * "voucher-required", que a tela mostra como "Sim, necessário voucher para exclusão").
  * Não usar o `awardable` da raiz da resposta: ele acompanha a situação de DMA (no REC001102-26 foi "no" só enquanto o contrato estava
- * desconsiderado) e deu "no" no REC001097-26, que a tela do Coral mostra como premiável. O `awardable` de
+ * desconsiderado) e deu "no" no REC001097-26 e no FOR025980-26, que a tela do Coral mostra como premiáveis. O `awardable` de
  * `optionals` é do opcional.
  */
+export function extractAwardable(payload: unknown): Awardable | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const cdp = (payload as Record<string, unknown>).cdpData;
+  if (!cdp || typeof cdp !== "object" || Array.isArray(cdp)) return null;
+  return parseAwardable((cdp as Record<string, unknown>).awardable);
+}
+
 /**
  * Diagnóstico para o administrador quando o premiável não vem: mostra onde a resposta do Coral traz campos de premiação e como é a
  * estrutura, sem nenhum dado do cliente. Devolve só nomes de campos e, dos campos de premiação, valores curtos de enumeração ou
@@ -263,19 +272,6 @@ export function describeAwardableFields(payload: unknown) {
     chavesDeCdpData: cdp ? Object.keys(cdp).slice(0, 80) : [],
     chavesNaRaiz: Object.keys(row).slice(0, 150),
   };
-}
-
-export function extractAwardable(payload: unknown): boolean | null {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  const cdp = (payload as Record<string, unknown>).cdpData;
-  if (!cdp || typeof cdp !== "object" || Array.isArray(cdp)) return null;
-  const value = (cdp as Record<string, unknown>).awardable;
-  if (typeof value === "boolean") return value;
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().toLowerCase();
-  if (["yes", "sim", "true", "1"].includes(normalized)) return true;
-  if (["no", "nao", "não", "false", "0"].includes(normalized)) return false;
-  return null;
 }
 
 /** NEUTRO: o contrato não foi considerado nem desconsiderado (situação padrão, sem ação de DMA). */
