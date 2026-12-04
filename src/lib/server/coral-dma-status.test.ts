@@ -82,11 +82,38 @@ describe("diagnóstico do premiável", () => {
   });
   it("sem cdpData e sem campo de premiação: informa a estrutura vazia", () => {
     const result = describeAwardableFields({ dma: true, status: "OPEN" });
-    assert.deepEqual(result, { camposDePremiacao: [], cdpDataPresente: false, chavesDeCdpData: [], chavesNaRaiz: ["dma", "status"] });
+    assert.deepEqual(result, {
+      camposDePremiacao: [],
+      cdpDataPresente: false,
+      cdpCodigo: null,
+      chavesDeCdpData: [],
+      chavesNaRaiz: ["dma", "status"],
+    });
     assert.deepEqual(describeAwardableFields(null).camposDePremiacao, []);
   });
-  it("ignora valores longos ou com números em campos de premiação (podem ser texto livre)", () => {
-    const result = describeAwardableFields({ premioDescricao: "Um texto bem longo de descricao", awardableNote: "abc123" });
-    assert.deepEqual(result.camposDePremiacao, []);
+  it("mostra null e o tipo dos campos de premiação sem valor de enumeração, e nunca o texto", () => {
+    const result = describeAwardableFields({
+      awardable: "no",
+      cdpData: { code: "ACORDO-1", awardable: null },
+      optionals: [{ awardable: { a: 1 } }],
+      premioDescricao: "Um texto bem longo de descricao do premio",
+      awardableNote: "abc@123 com espaço",
+      awardableTipo: "yes_voucher",
+      listaPremios: [1, 2],
+    });
+    const byPath = Object.fromEntries(result.camposDePremiacao.map((entry) => [entry.caminho, entry.valor]));
+    assert.equal(byPath["cdpData.awardable"], "null");
+    assert.equal(byPath["awardable"], "no");
+    assert.equal(byPath["optionals[0].awardable"], "<objeto>");
+    assert.equal(byPath["premioDescricao"], "<texto>");
+    assert.equal(byPath["awardableNote"], "<texto>");
+    assert.equal(byPath["awardableTipo"], "yes_voucher");
+    assert.equal(byPath["listaPremios"], "<lista>");
+    assert.equal(result.cdpCodigo, "ACORDO-1");
+    assert.ok(!JSON.stringify(result).includes("texto bem longo"));
+  });
+  it("o código do acordo só aparece se for um código curto", () => {
+    assert.equal(describeAwardableFields({ cdpData: { code: "Condutor Adicional Gratis" } }).cdpCodigo, null);
+    assert.equal(describeAwardableFields({ cdpData: {} }).cdpCodigo, null);
   });
 });

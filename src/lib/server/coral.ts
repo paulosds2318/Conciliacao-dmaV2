@@ -230,6 +230,15 @@ export function describeAwardableFields(payload: unknown) {
   const row = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : {};
   const matches: Array<{ caminho: string; valor: string | boolean | number }> = [];
   const AWARD_KEY = /award|premi|prize|reward|bonus|eligib/i;
+  // Valor mostrado de um campo de premiação: o próprio valor se for curto e de enumeração, e só o tipo nos demais casos (null, objeto,
+  // lista ou texto), para nunca devolver texto livre.
+  const shown = (child: unknown): string | boolean | number => {
+    if (child === null || child === undefined) return "null";
+    if (typeof child === "boolean" || typeof child === "number") return child;
+    // Códigos de enumeração (ex.: "yes", "no", "yes_voucher") têm letras, números, _ e -; qualquer outra coisa é tratada como texto livre.
+    if (typeof child === "string") return /^[A-Za-z0-9_.-]{1,40}$/.test(child) ? child : "<texto>";
+    return Array.isArray(child) ? "<lista>" : "<objeto>";
+  };
   const walk = (value: unknown, path: string, depth: number) => {
     if (!value || typeof value !== "object" || depth > 6 || matches.length >= 30) return;
     if (Array.isArray(value)) {
@@ -238,20 +247,19 @@ export function describeAwardableFields(payload: unknown) {
     }
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
       const where = path ? `${path}.${key}` : key;
-      if (
-        AWARD_KEY.test(key) &&
-        (typeof child === "boolean" || typeof child === "number" || (typeof child === "string" && /^[A-Za-z_ -]{1,12}$/.test(child)))
-      )
-        matches.push({ caminho: where, valor: child as string | boolean | number });
+      if (AWARD_KEY.test(key)) matches.push({ caminho: where, valor: shown(child) });
       walk(child, where, depth + 1);
     }
   };
   walk(row, "", 0);
   const cdp =
     row.cdpData && typeof row.cdpData === "object" && !Array.isArray(row.cdpData) ? (row.cdpData as Record<string, unknown>) : null;
+  const code = cdp?.code;
   return {
     camposDePremiacao: matches,
     cdpDataPresente: cdp !== null,
+    // Código do acordo comercial (configuração, ex.: "2DIRIGEM"), só se for curto e sem espaços.
+    cdpCodigo: typeof code === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(code) ? code : null,
     chavesDeCdpData: cdp ? Object.keys(cdp).slice(0, 80) : [],
     chavesNaRaiz: Object.keys(row).slice(0, 150),
   };
