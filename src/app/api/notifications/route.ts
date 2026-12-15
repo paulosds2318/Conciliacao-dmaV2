@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/server/auth";
+import { pruneNotifications } from "@/lib/server/notifications";
 import { apiError } from "@/lib/server/http";
 
 /** Avisos da pessoa logada: os 20 mais recentes e quantos ainda não foram lidos. */
 export async function GET() {
   const user = await getUser();
   if (!user) return apiError("Sessão expirada.", 401);
+  await pruneNotifications(user.id);
   const [items, unread] = await Promise.all([
     db.notification.findMany({
       where: { userId: user.id },

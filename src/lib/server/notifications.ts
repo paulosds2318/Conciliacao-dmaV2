@@ -15,6 +15,25 @@ export async function notifyUser(userId: string, draft: NotificationDraft, targe
   }
 }
 
+/** A solicitação foi decidida: o aviso de "nova solicitação" deixa de pedir ação e fica lido para todos os administradores. */
+export async function resolveRequestNotices(requestId: string) {
+  try {
+    await db.notification.updateMany({ where: { requestId, kind: "REQUEST_RECEIVED", readAt: null }, data: { readAt: new Date() } });
+  } catch (error) {
+    console.error("[notificacao] não foi possível resolver os avisos", error instanceof Error ? error.message : error);
+  }
+}
+
+/** Avisos lidos há mais de 7 dias, ou com mais de 30 dias de qualquer jeito, são apagados. */
+export async function pruneNotifications(userId: string) {
+  const day = 86_400_000;
+  await db.notification
+    .deleteMany({
+      where: { userId, OR: [{ readAt: { lt: new Date(Date.now() - 7 * day) } }, { createdAt: { lt: new Date(Date.now() - 30 * day) } }] },
+    })
+    .catch(() => undefined);
+}
+
 /** Um aviso para cada administrador ativo. */
 export async function notifyAdmins(draft: NotificationDraft, target: Target = {}) {
   try {

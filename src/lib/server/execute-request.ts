@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { coralAction } from "@/lib/services/actions";
 import { applyDmaEligibility } from "@/lib/server/coral";
 import { approvedNotice, executionProblemNotice } from "@/lib/notifications";
-import { notifyAdmins, notifyUser } from "@/lib/server/notifications";
+import { notifyAdmins, notifyUser, resolveRequestNotices } from "@/lib/server/notifications";
 
 type ApprovedRequest = { id: string; version: number; actionType: string; coralContractId: string };
 /**
@@ -126,6 +126,7 @@ async function announceExecution(requestId: string, result: "COMPLETED" | "FAILE
     select: { contractName: true, actionType: true, requesterId: true },
   });
   if (!item) return;
+  await resolveRequestNotices(requestId);
   if (result === "COMPLETED") return notifyUser(item.requesterId, approvedNotice(item), { requestId });
   await notifyUser(item.requesterId, executionProblemNotice(item, result === "UNCERTAIN", false), { requestId });
   await notifyAdmins(executionProblemNotice(item, result === "UNCERTAIN", true), { requestId });

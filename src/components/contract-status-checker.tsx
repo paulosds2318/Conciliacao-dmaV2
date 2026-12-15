@@ -280,7 +280,6 @@ export function ContractStatusChecker() {
                   <th>Contrato</th>
                   <th>Situação atual</th>
                   <th>Premiável</th>
-                  <th>Campo retornado</th>
                   <th>Detalhe</th>
                 </tr>
               </thead>
@@ -294,7 +293,6 @@ export function ContractStatusChecker() {
                       {awardableHeadline(row.awardable)}
                       {awardableNote(row.awardable) && <small className="subcell">{awardableNote(row.awardable)}</small>}
                     </td>
-                    <td>{row.sourceField || "—"}</td>
                     <td>{row.message || "—"}</td>
                   </tr>
                 ))}

@@ -77,6 +77,11 @@ export function NotificationBell() {
     void load();
   }
 
+  async function clearRead() {
+    await fetch("/api/notifications/clear", { method: "POST" }).catch(() => undefined);
+    void load();
+  }
+
   function openItem(item: Item) {
     setOpen(false);
     if (!item.readAt) void markRead([item.id]);
@@ -110,11 +115,18 @@ export function NotificationBell() {
         <div className="bell-panel" role="region" aria-label="Notificações">
           <div className="bell-head">
             <strong>Notificações</strong>
-            {unread > 0 && (
-              <button type="button" className="bell-readall" onClick={() => void markRead()}>
-                Marcar todas como lidas
-              </button>
-            )}
+            <span className="bell-actions">
+              {unread > 0 && (
+                <button type="button" className="bell-readall" onClick={() => void markRead()}>
+                  Marcar todas como lidas
+                </button>
+              )}
+              {items.some((item) => item.readAt) && (
+                <button type="button" className="bell-readall" onClick={() => void clearRead()}>
+                  Limpar lidas
+                </button>
+              )}
+            </span>
           </div>
           {items.length === 0 ? (
             <p className="bell-empty">Nenhuma notificação por enquanto.</p>
