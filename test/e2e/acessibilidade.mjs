@@ -15,6 +15,10 @@ const SCREENS = [
   { name: "Painel do administrador", path: "/painel", role: "admin" },
   { name: "Ação manual por planilha", path: "/acoes-manuais", role: "admin" },
   { name: "Gestão de usuários", path: "/gestao-usuarios", role: "admin" },
+  { name: "Custos de IA", path: "/custos-ia", role: "admin" },
+  { name: "Modelos de IA", path: "/modelos-ia", role: "admin" },
+  { name: "Central de ajuda (admin)", path: "/ajuda", role: "admin" },
+  { name: "Central de ajuda (atendente)", path: "/ajuda", role: "atendente" },
 ];
 
 const BATCH_STATE = {

@@ -4,7 +4,8 @@ import { businessSeconds } from "@/lib/services/business-time";
 
 /** Aprovadas e enviadas ao Coral (em andamento, concluídas ou com falha no envio), como no resumo da página inicial. */
 export const APPROVED_STATUSES = ["EXECUTING", "COMPLETED", "EXECUTION_FAILED", "EXECUTION_UNCERTAIN"];
-export const ACTION_LABELS: Record<string, string> = { CONSIDERAR_DMA: "Considerar DMA", DESCONSIDERAR_DMA: "Desconsiderar DMA" };
+export { ACTION_LABELS } from "@/lib/services/actions";
+import { ACTION_LABELS } from "@/lib/services/actions";
 /** Precisam de ação: análise não concluída ou envio ao Coral com falha/sem confirmação. */
 export const ATTENTION_STATUSES = ["ANALYSIS_FAILED", "EXECUTION_FAILED", "EXECUTION_UNCERTAIN"];
 
@@ -187,7 +188,7 @@ export const PARTNER_NAMES: Record<string, string> = {
  * continua decidindo apenas pelo texto. A consulta agregada do painel repete esta regra em SQL.
  */
 export function rawPartner(comparison: unknown, actionType: string) {
-  if (actionType === "CONSIDERAR_DMA") return NO_VOUCHER_KEY;
+  if (actionType === "CONSIDERAR_DMA" || actionType === "DESCONSIDERAR_DMA_CARTAO") return NO_VOUCHER_KEY;
   if (!comparison || typeof comparison !== "object") return null;
   const data = comparison as {
     voucherTextAvailable?: unknown;

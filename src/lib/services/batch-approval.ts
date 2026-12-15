@@ -141,7 +141,7 @@ export function batchSummary(rows: RowLike[]) {
   return {
     total: rows.length,
     considerar: rows.filter((row) => row.actionType === "CONSIDERAR_DMA").length,
-    desconsiderar: rows.filter((row) => row.actionType === "DESCONSIDERAR_DMA").length,
+    desconsiderar: rows.filter((row) => row.actionType !== "CONSIDERAR_DMA").length,
     withDivergence: rows.filter(hasDivergence).length,
   };
 }

@@ -1,3 +1,4 @@
+import { actionLabel } from "@/lib/services/actions";
 /** Textos das aprovações feitas na tela de detalhe: confirmação, aviso na fila e orientação quando o Coral não conclui. */
 
 export const APPROVE_DIALOG_TEXT = "A ação será executada agora no Coral. Ao concluir, você volta para a tela de aprovações.";
@@ -7,11 +8,9 @@ export function forceApproveDialogText(reasons: string[]) {
   return `${reason}Ao aprovar, a ação será executada agora no Coral, mesmo com a recusa. Ao concluir, você volta para a tela de aprovações.`;
 }
 
-const ACTION_NAMES: Record<string, string> = { CONSIDERAR_DMA: "Considerar DMA", DESCONSIDERAR_DMA: "Desconsiderar DMA" };
-
 /** Aviso mostrado na fila depois de uma aprovação concluída: qual contrato, qual ação e se foi aprovação forçada. */
 export function approvalFlashMessage(contractName: string, actionType: string, forced: boolean) {
-  const action = ACTION_NAMES[actionType];
+  const action = actionLabel(actionType) === actionType ? undefined : actionLabel(actionType);
   return `Solicitação ${contractName}${action ? ` (${action})` : ""} aprovada${forced ? " por aprovação forçada" : ""} e concluída no Coral.`;
 }
 

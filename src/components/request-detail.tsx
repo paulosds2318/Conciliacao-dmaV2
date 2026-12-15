@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { actionLabel } from "@/lib/services/actions";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +34,7 @@ import {
 
 type Doc = { id: string; kind: string; version: number; originalName: string };
 type Field = { name: string; voucherValue?: string; contractValue?: string; match: boolean | null };
-type Comparison = { summary: string; confidence: number | null; fields: Field[] };
+type Comparison = { summary: string; confidence: number | null; fields: Field[]; cardDeposit?: { found: number | null; ok: boolean } };
 type Analysis = { model: string; status: string; errorCode: string | null; comparison: Comparison | null };
 type Decision = {
   id: string;
@@ -116,8 +117,7 @@ function auditValue(key: string, value: unknown): string {
         { SUCCEEDED: "Concluída", FAILED: "Falhou", UNCERTAIN: "Resultado não confirmado", IN_PROGRESS: "Em processamento" }[value] ||
         value
       );
-    if (key === "actionType" || key === "previousActionType")
-      return value === "CONSIDERAR_DMA" ? "Considerar DMA" : value === "DESCONSIDERAR_DMA" ? "Desconsiderar DMA" : value;
+    if (key === "actionType" || key === "previousActionType") return actionLabel(value);
     return value;
   }
   if (Array.isArray(value))
@@ -497,7 +497,7 @@ export function RequestDetail() {
       <header className="page-heading">
         <div className="page-heading-left">
           <span className="eyebrow">{item.contractName}</span>
-          <h1>{item.actionType === "CONSIDERAR_DMA" ? "Considerar DMA" : "Desconsiderar DMA"}</h1>
+          <h1>{actionLabel(item.actionType)}</h1>
           <p>
             Versão {item.version} · enviada por {item.requester.name}
           </p>
@@ -649,6 +649,15 @@ export function RequestDetail() {
         <section className="panel">
           <h2>Análise documental automática</h2>
           {admin && latest.model && <p className="subcell">Modelo de IA: {latest.model}</p>}
+          {admin && comparison?.cardDeposit && !comparison.cardDeposit.ok && (
+            <div className="notice error-notice" role="alert">
+              <strong>Atenção:</strong> não foi encontrada neste contrato a caução exigida para a proteção do cartão de crédito. Confira o
+              contrato antes de aprovar.
+            </div>
+          )}
+          {admin && comparison?.cardDeposit?.ok && (
+            <p className="subcell">Caução da proteção do cartão de crédito encontrada no contrato.</p>
+          )}
           <p>{comparison?.summary || (latest.errorCode ? analysisFailureMessage(latest.errorCode) : "A análise está em andamento.")}</p>
           {comparison?.confidence != null && <p>Confiança estimada: {Math.round(comparison.confidence * 100)}%</p>}
           {comparison?.fields?.length ? (

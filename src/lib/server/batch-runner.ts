@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { batchFinishedNotice } from "@/lib/notifications";
+import { notifyUser } from "@/lib/server/notifications";
 import { applyDmaAction, applyDmaEligibility, lookupContract } from "@/lib/server/coral";
 
 /** Sem atualização por este prazo, a execução foi interrompida (ex.: servidor reiniciado); cada contrato leva no máximo ~35 s. */
@@ -18,7 +20,14 @@ export async function summarizeBatch(jobId: string) {
     where: { id: jobId },
     data: { succeededCount: succeeded, failedCount: failed, uncertainCount: uncertain, skippedCount: skipped },
   });
-  await db.bulkActionJob.updateMany({ where: { id: jobId, status: { not: "CANCELLED" } }, data: { status } });
+  const before = await db.bulkActionJob.findUnique({
+    where: { id: jobId },
+    select: { status: true, requesterId: true, originalName: true },
+  });
+  const changed = await db.bulkActionJob.updateMany({ where: { id: jobId, status: { not: "CANCELLED" } }, data: { status } });
+  // Aviso uma única vez, quando a planilha passa a concluída (reexecutar só as pendências conclui de novo e avisa de novo).
+  if (before && changed.count && before.status !== status && (status === "COMPLETED" || status === "COMPLETED_WITH_ERRORS"))
+    await notifyUser(before.requesterId, batchFinishedNotice(before.originalName, status === "COMPLETED"));
   return { status, totalRows: items.length, pending, succeeded, failed, uncertain, skipped };
 }
 

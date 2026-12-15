@@ -1,4 +1,5 @@
 "use client";
+import { ACTION_LABELS } from "@/lib/services/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -30,7 +31,7 @@ type RequestRow = {
   autoApproved?: boolean;
 };
 const labels: Record<string, string> = REQUEST_STATUS_LABELS;
-const actionLabels: Record<string, string> = { CONSIDERAR_DMA: "Considerar DMA", DESCONSIDERAR_DMA: "Desconsiderar DMA" };
+const actionLabels = ACTION_LABELS;
 function dateLabel(value?: string | null) {
   return value ? new Date(value).toLocaleString("pt-BR") : "";
 }

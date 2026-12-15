@@ -129,9 +129,10 @@ export function RequestForm() {
       </header>
       <section className="panel">
         <div className="notice">
-          Desconsiderar DMA exige voucher e contrato; Considerar DMA exige somente o contrato. O contrato deve ser o PDF original do modelo
-          padrão da Foco, e o voucher pode ser PDF ou imagem. O voucher precisa estar legível e mostrar o nome do cliente. Os arquivos são
-          conferidos assim que anexados: um contrato fora do modelo, ou um contrato no campo do voucher, não é aceito.
+          Desconsiderar DMA exige voucher e contrato; Considerar DMA e Desconsiderar (Proteção do cartão de crédito) exigem somente o
+          contrato. O contrato deve ser o PDF original do modelo padrão da Foco, e o voucher pode ser PDF ou imagem. O voucher precisa estar
+          legível e mostrar o nome do cliente. Os arquivos são conferidos assim que anexados: um contrato fora do modelo, ou um contrato no
+          campo do voucher, não é aceito.
         </div>
         <form className="request-form" onSubmit={submit}>
           <label className="filter-field">
@@ -142,6 +143,7 @@ export function RequestForm() {
               </option>
               <option value="CONSIDERAR_DMA">Considerar DMA</option>
               <option value="DESCONSIDERAR_DMA">Desconsiderar DMA</option>
+              <option value="DESCONSIDERAR_DMA_CARTAO">Desconsiderar (Proteção do cartão de crédito)</option>
             </select>
           </label>
           <label className="filter-field">

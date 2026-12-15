@@ -21,6 +21,14 @@ export async function runFlows({ page, base, docs, password, report }) {
     !notice.includes("Rentalcars") && !notice.includes("aprovados automaticamente"),
   );
   check("aviso do formulário: legível e nome do cliente", notice.includes("O voucher precisa estar legível e mostrar o nome do cliente."));
+  // Proteção do cartão de crédito: só o contrato é pedido (sem voucher), e o valor da caução não aparece na tela.
+  await page.setValue('select[name="actionType"]', "DESCONSIDERAR_DMA_CARTAO");
+  await page.sleep(500);
+  check(
+    "proteção do cartão: pede só o contrato, sem campo de voucher",
+    (await page.evaluate(`!document.querySelector('input[name="voucher"]') && !!document.querySelector('input[name="contract"]')`)) === true,
+  );
+  check("proteção do cartão: a tela não cita o valor da caução", !(await page.text("main")).includes("15.000"));
   await page.setValue('select[name="actionType"]', "DESCONSIDERAR_DMA");
   await page.sleep(500);
 
@@ -155,4 +163,31 @@ export async function runFlows({ page, base, docs, password, report }) {
     "detalhe da arquivada: sem painéis de ação (forçar aprovação, corrigir)",
     !archivedDetail.includes("Aprovar mesmo assim") && !archivedDetail.includes("Corrigir e reabrir"),
   );
+
+  // ===== E. Sininho: avisos de quem aprova e de quem abriu =====
+  // O administrador acabou de aprovar q1 e q3: as aprovações avisam o atendente. (O aviso de solicitação nova depende da análise
+  // da IA, que o ambiente de teste não executa; o administrador só confere que o sininho abre.)
+  await page.navigate(`${base}/`);
+  await page.evaluate(`document.querySelector(".bell-btn").click()`);
+  await page.sleep(600);
+  check("sininho do administrador: abre o painel de notificações", (await page.text(".bell-panel")).includes("Notificações"));
+
+  check("login do atendente (sininho)", (await login(page, base, "teste.atendente@local.test", password)) === 200);
+  await page.navigate(`${base}/`);
+  await page.waitFor(`!!document.querySelector(".bell-badge")`, 15000);
+  const badge = await page.evaluate(`document.querySelector(".bell-badge")?.innerText ?? ""`);
+  check("sininho do atendente: contador de não lidas", Number(badge) >= 2, badge);
+  await page.evaluate(`document.querySelector(".bell-btn").click()`);
+  await page.sleep(600);
+  const attendantBell = await page.text(".bell-panel");
+  check(
+    "sininho do atendente: aprovações avisadas",
+    attendantBell.includes("Solicitação aprovada") && attendantBell.includes("FOR710001-26") && attendantBell.includes("FOR710003-26"),
+    attendantBell.slice(0, 300),
+  );
+  await page.evaluate(`[...document.querySelectorAll(".bell-item")].find((b) => b.textContent.includes("Solicitação aprovada")).click()`);
+  check("clicar no aviso abre as minhas solicitações", await page.waitFor(`location.pathname === "/minhas-solicitacoes"`, 15000));
+  await page.sleep(1200);
+  const after = await page.evaluate(`document.querySelector(".bell-badge")?.innerText ?? "0"`);
+  check("clicar no aviso marca como lido", Number(after) === Number(badge) - 1, `${badge} -> ${after}`);
 }

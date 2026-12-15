@@ -1,6 +1,9 @@
 import { logAlert } from "@/lib/server/alert-log";
 import { db } from "@/lib/db";
+import { coralAction } from "@/lib/services/actions";
 import { applyDmaEligibility } from "@/lib/server/coral";
+import { approvedNotice, executionProblemNotice } from "@/lib/notifications";
+import { notifyAdmins, notifyUser } from "@/lib/server/notifications";
 
 type ApprovedRequest = { id: string; version: number; actionType: string; coralContractId: string };
 /**
@@ -70,7 +73,7 @@ export async function executeApprovedRequest(item: ApprovedRequest, approval: Ap
     });
   });
   try {
-    const result = await applyDmaEligibility(item.coralContractId, item.actionType as "CONSIDERAR_DMA" | "DESCONSIDERAR_DMA");
+    const result = await applyDmaEligibility(item.coralContractId, coralAction(item.actionType));
     await db.$transaction([
       db.executionAttempt.update({
         where: { id: attemptId },
@@ -81,6 +84,7 @@ export async function executeApprovedRequest(item: ApprovedRequest, approval: Ap
         data: { requestId: item.id, actorId: approval.actorId, event: "CORAL_EXECUTION_COMPLETED", details: { status: result.status } },
       }),
     ]);
+    await announceExecution(item.id, "COMPLETED");
     return { status: "COMPLETED", execution: result.status };
   } catch (error) {
     const uncertain = !!(error && typeof error === "object" && "uncertain" in error && error.uncertain);
@@ -107,9 +111,22 @@ export async function executeApprovedRequest(item: ApprovedRequest, approval: Ap
       }),
     ]);
     logAlert(uncertain ? "EXECUCAO_INCERTA" : "EXECUCAO_FALHOU", item.id);
+    await announceExecution(item.id, uncertain ? "UNCERTAIN" : "FAILED");
     return {
       status: uncertain ? "EXECUTION_UNCERTAIN" : "EXECUTION_FAILED",
       error: error instanceof Error ? error.message : "Falha na execução.",
     };
   }
+}
+
+/** Avisa quem abriu a solicitação do resultado; se a ação não foi aplicada, os administradores também ficam sabendo. */
+async function announceExecution(requestId: string, result: "COMPLETED" | "FAILED" | "UNCERTAIN") {
+  const item = await db.dmaRequest.findUnique({
+    where: { id: requestId },
+    select: { contractName: true, actionType: true, requesterId: true },
+  });
+  if (!item) return;
+  if (result === "COMPLETED") return notifyUser(item.requesterId, approvedNotice(item), { requestId });
+  await notifyUser(item.requesterId, executionProblemNotice(item, result === "UNCERTAIN", false), { requestId });
+  await notifyAdmins(executionProblemNotice(item, result === "UNCERTAIN", true), { requestId });
 }

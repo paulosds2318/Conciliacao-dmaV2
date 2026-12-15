@@ -1,3 +1,5 @@
+import { checkCardDeposit } from "@/lib/deposit-check";
+import { isCardProtection } from "@/lib/services/actions";
 import { logAlert } from "@/lib/server/alert-log";
 import { db } from "@/lib/db";
 import { comparePdfs } from "@/lib/server/openrouter";
@@ -10,22 +12,31 @@ import {
   getIdentityRejectionReasons,
   isPartnerAutoApprovable,
 } from "@/lib/server/identity-check";
+import { newRequestNotice, rejectedNotice } from "@/lib/notifications";
+import { notifyAdmins, notifyUser } from "@/lib/server/notifications";
+import { getModelConfig } from "@/lib/server/ai-models";
 import { extractPdfText } from "@/lib/server/pdf-text";
 import { getStoredPdf } from "@/lib/server/storage";
 
 /** Sem voucher (Considerar DMA) a IA confere somente o número do contrato anexado contra o contrato validado no Coral. */
 export async function analyzeRequest(requestId: string, version: number, voucherKey: string | null, contractKey: string) {
   let analyzed;
+  const modelName = (await getModelConfig()).primary;
   try {
-    const { contractName } = await db.dmaRequest.findUniqueOrThrow({ where: { id: requestId }, select: { contractName: true } });
+    const { contractName, actionType } = await db.dmaRequest.findUniqueOrThrow({
+      where: { id: requestId },
+      select: { contractName: true, actionType: true },
+    });
     const [voucher, contract] = await Promise.all([voucherKey ? getStoredPdf(voucherKey) : null, getStoredPdf(contractKey)]);
     const [aiComparison, voucherText, contractText] = await Promise.all([
-      comparePdfs(voucher, contract, contractName),
+      comparePdfs(voucher, contract, contractName, { requestId }),
       voucher ? extractPdfText(voucher) : null,
       extractPdfText(contract),
     ]);
     const comparison = {
       ...aiComparison,
+      // Proteção do cartão de crédito: confere se o contrato traz a caução exigida. Só alerta o administrador; a decisão é dele.
+      ...(isCardProtection(actionType) ? { cardDeposit: checkCardDeposit(contractText, aiComparison.depositAmount) } : {}),
       voucherTextAvailable: voucherText !== null,
       voucherTextOrigin: voucherText ? detectPartnerFromText(voucherText) : null,
     };
@@ -54,7 +65,7 @@ export async function analyzeRequest(requestId: string, version: number, voucher
           requestId,
           requestVersion: version,
           provider: "openrouter",
-          model: process.env.OPENROUTER_MODEL || "unknown",
+          model: modelName,
           status: analysisStatus,
           comparison: savedComparison as never,
           confidence: comparison.confidence,
@@ -76,7 +87,13 @@ export async function analyzeRequest(requestId: string, version: number, voucher
       status,
       comparison: savedComparison,
       rejectionReasons,
-      autoApprove: autoApprovalEnabled() && !!voucher && !rejectionReasons.length && isPartnerAutoApprovable(comparison),
+      depositMissing: isCardProtection(actionType) && !comparison.cardDeposit?.ok,
+      autoApprove:
+        autoApprovalEnabled() &&
+        !!voucher &&
+        !isCardProtection(actionType) &&
+        !rejectionReasons.length &&
+        isPartnerAutoApprovable(comparison),
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Falha na análise documental.";
@@ -86,7 +103,7 @@ export async function analyzeRequest(requestId: string, version: number, voucher
           requestId,
           requestVersion: version,
           provider: "openrouter",
-          model: process.env.OPENROUTER_MODEL || "unknown",
+          model: modelName,
           status: "FAILED",
           errorCode: message.slice(0, 200),
         },
@@ -97,7 +114,8 @@ export async function analyzeRequest(requestId: string, version: number, voucher
     logAlert("ANALISE_FALHOU", requestId);
     return { ok: false as const, error: message };
   }
-  const { autoApprove, ...result } = analyzed;
+  const { autoApprove, depositMissing, ...result } = analyzed;
+  await announceAnalysis(requestId, result.status, result.rejectionReasons, autoApprove, depositMissing);
   if (!autoApprove) return { ok: true as const, ...result };
   return { ok: true as const, ...result, status: (await autoApprovePartnerVoucher(requestId, version)) ?? result.status };
 }
@@ -117,4 +135,17 @@ async function autoApprovePartnerVoucher(requestId: string, version: number) {
   } catch {
     return null;
   }
+}
+
+/** Avisa quem precisa agir: os administradores (há solicitação para decidir) ou quem abriu (recusa na validação). */
+async function announceAnalysis(requestId: string, status: string, reasons: string[], autoApprove: boolean, depositMissing: boolean) {
+  const item = await db.dmaRequest.findUnique({
+    where: { id: requestId },
+    select: { contractName: true, actionType: true, requesterId: true, requester: { select: { name: true } } },
+  });
+  if (!item) return;
+  if (status === "REJECTED") await notifyUser(item.requesterId, rejectedNotice(item, reasons.join(" ") || null, true), { requestId });
+  // Aprovação automática segue direto para a execução: não há o que o administrador decidir.
+  else if (status === "PENDING_REVIEW" && !autoApprove)
+    await notifyAdmins(newRequestNotice(item, item.requester.name, { depositMissing }), { requestId });
 }

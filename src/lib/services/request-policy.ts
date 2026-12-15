@@ -9,9 +9,9 @@ export const ARCHIVABLE_STATUSES: readonly string[] = ["REJECTED", "ANALYSIS_FAI
 export const REQUIRED_DOCUMENT_KINDS = ["VOUCHER", "CONTRACT"] as const;
 export type RequiredDocumentKind = (typeof REQUIRED_DOCUMENT_KINDS)[number];
 export type UploadedDocument = { kind: string; mimeType: string };
-/** Considerar DMA dispensa o voucher: somente o contrato é anexado. */
+/** Considerar DMA e a proteção do cartão de crédito dispensam o voucher: somente o contrato é anexado. */
 export function requiresVoucher(actionType: string) {
-  return actionType !== "CONSIDERAR_DMA";
+  return actionType !== "CONSIDERAR_DMA" && actionType !== "DESCONSIDERAR_DMA_CARTAO";
 }
 export function requiredDocumentKinds(actionType: string): RequiredDocumentKind[] {
   return requiresVoucher(actionType) ? [...REQUIRED_DOCUMENT_KINDS] : ["CONTRACT"];

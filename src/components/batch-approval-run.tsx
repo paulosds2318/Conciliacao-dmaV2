@@ -1,4 +1,5 @@
 "use client";
+import { ACTION_LABELS } from "@/lib/services/actions";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -19,7 +20,7 @@ import {
   type BatchRunState,
 } from "@/lib/services/batch-session";
 
-const actionLabels: Record<string, string> = { CONSIDERAR_DMA: "Considerar DMA", DESCONSIDERAR_DMA: "Desconsiderar DMA" };
+const actionLabels = ACTION_LABELS;
 /** Relógio fora do componente: o lint de pureza não aceita Date.now() dentro dele. */
 const clock = () => Date.now();
 

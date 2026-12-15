@@ -1,3 +1,4 @@
+import { ACTION_LABELS } from "@/lib/services/actions";
 import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -10,7 +11,7 @@ import { wasAutoApproved } from "@/lib/services/request-status";
 import { safeText } from "@/lib/server/spreadsheet";
 
 const statusLabels: Record<string, string> = REQUEST_STATUS_LABELS;
-const actionLabels: Record<string, string> = { CONSIDERAR_DMA: "Considerar DMA", DESCONSIDERAR_DMA: "Desconsiderar DMA" };
+const actionLabels = ACTION_LABELS;
 
 export async function GET() {
   const user = await isAllowed(["attendant", "admin"]);

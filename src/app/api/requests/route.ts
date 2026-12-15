@@ -8,6 +8,7 @@ import { analyzeRequest } from "@/lib/server/analyze-request";
 import { recoverStaleRequests } from "@/lib/server/stale-requests";
 import { removeStoredPdf, storePdf } from "@/lib/server/storage";
 import { createRequestSchema } from "@/lib/validators/request";
+import { isRequestAction } from "@/lib/services/actions";
 import { requiresVoucher } from "@/lib/services/request-policy";
 import { checkContractAccess } from "@/lib/server/store-access";
 import { resolveContractStore } from "@/lib/stores";
@@ -56,8 +57,7 @@ export async function POST(request: NextRequest) {
     contractName: form.get("contractName"),
     observations: form.get("observations") ?? "",
   });
-  if (!parsed.success || !["CONSIDERAR_DMA", "DESCONSIDERAR_DMA"].includes(parsed.data.actionType))
-    return apiError("Selecione uma ação e informe o contrato.");
+  if (!parsed.success || !isRequestAction(parsed.data.actionType)) return apiError("Selecione uma ação e informe o contrato.");
   const accessError = await checkContractAccess(user, parsed.data.contractName);
   if (accessError) return apiError(accessError, 403);
   const needsVoucher = requiresVoucher(parsed.data.actionType);

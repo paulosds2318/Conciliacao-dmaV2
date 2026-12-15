@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { isAllowed } from "@/lib/server/auth";
 import { apiError } from "@/lib/server/http";
 import { executeApprovedRequest } from "@/lib/server/execute-request";
+import { rejectedNotice } from "@/lib/notifications";
+import { notifyUser } from "@/lib/server/notifications";
 import { reviewDecisionSchema } from "@/lib/validators/request";
 type Context = { params: Promise<{ id: string }> };
 export async function POST(request: NextRequest, { params }: Context) {
@@ -45,6 +47,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     } catch (error) {
       return apiError(error instanceof Error ? error.message : "A solicitação já recebeu uma decisão.", 409);
     }
+    await notifyUser(item.requesterId, rejectedNotice(item, parsed.data.justification ?? null, false), { requestId: id });
     return NextResponse.json({ status: "REJECTED" });
   }
   if (!item.coralContractId)

@@ -3,12 +3,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/server/auth";
 import { RefreshPageButton } from "@/components/refresh-page-button";
+import { ACTION_LABELS } from "@/lib/services/actions";
 import { REQUEST_STATUS_LABELS } from "@/lib/services/request-status";
 
-const actionLabels: Record<string, string> = {
-  CONSIDERAR_DMA: "Considerar DMA",
-  DESCONSIDERAR_DMA: "Desconsiderar DMA",
-};
+const actionLabels = ACTION_LABELS;
 const statusLabels: Record<string, string> = REQUEST_STATUS_LABELS;
 
 function formatDate(date: Date) {

@@ -27,6 +27,7 @@ model User {
   batchJobs     BulkActionJob[] @relation("BatchRequester")
   reviews       ReviewDecision[] @relation("Reviewer")
   auditEvents   AuditEvent[]
+  notifications Notification[]
   @@map("users")
 }
 
@@ -234,4 +235,104 @@ model AuditEvent {
   createdAt DateTime @default(now())
   @@index([requestId, createdAt])
   @@map("audit_events")
+}
+
+/// Avisos do sininho: cada linha é de uma pessoa (a quem o aviso se destina) e fica "lida" quando ela abre ou marca como lida.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  message   String
+  href      String?
+  requestId String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+/// Uma chamada à IA (OpenRouter): modelo, tokens, custo em dólar e em real (na cotação do dia) e tempo de resposta.
+model AiCall {
+  id               String   @id @default(cuid())
+  task             String   @default("document_comparison")
+  model            String
+  provider         String?
+  requestId        String?
+  generationId     String?
+  promptTokens     Int?
+  completionTokens Int?
+  cachedTokens     Int?
+  reasoningTokens  Int?
+  costUsd          Decimal? @db.Decimal(14, 6)
+  fxRate           Decimal? @db.Decimal(10, 4)
+  costBrl          Decimal? @db.Decimal(14, 6)
+  latencyMs        Int?
+  /// ok | error
+  status           String
+  error            String?
+  at               DateTime @default(now())
+  @@index([at])
+  @@index([requestId])
+  @@map("ai_calls")
+}
+
+/// Cotação do dólar usada na conversão: PTAX do Banco Central (buscada sozinha) ou a fixada por um administrador.
+model FxRate {
+  id        String   @id @default(cuid())
+  /// Dia (AAAA-MM-DD, horário de São Paulo) em que a cotação passou a valer.
+  date      String
+  /// ptax | manual
+  source    String
+  rate      Decimal  @db.Decimal(10, 4)
+  setById   String?
+  createdAt DateTime @default(now())
+  @@index([source, date])
+  @@map("fx_rates")
+}
+
+/// Limite de gasto com IA por mês (AAAA-MM), com o registro de quando cada alerta (80% e 100%) foi enviado.
+model AiBudget {
+  month          String    @id
+  limitBrl       Decimal   @db.Decimal(14, 2)
+  alert80SentAt  DateTime?
+  alert100SentAt DateTime?
+  @@map("ai_budgets")
+}
+
+/// Modelo de IA escolhido por um administrador para cada tarefa (hoje só a conferência de voucher e contrato).
+model AiTaskConfig {
+  task          String   @id
+  primaryModel  String
+  fallbackModel String?
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+  @@map("ai_task_configs")
+}
+
+/// Quem trocou o modelo, quando e de qual para qual.
+model AiConfigHistory {
+  id            String   @id @default(cuid())
+  task          String
+  field         String
+  oldValue      String?
+  newValue      String?
+  changedById   String?
+  changedByName String?
+  changedAt     DateTime @default(now())
+  @@index([changedAt])
+  @@map("ai_config_history")
+}
+
+/// Lista de modelos do OpenRouter (sincronizada sob demanda), com preço por token em dólar e se o modelo lê PDF ou imagem.
+model AiModelCatalog {
+  modelId            String   @id
+  name               String
+  promptPriceUsd     Decimal? @db.Decimal(20, 12)
+  completionPriceUsd Decimal? @db.Decimal(20, 12)
+  contextLength      Int?
+  acceptsFiles       Boolean  @default(false)
+  syncedAt           DateTime @default(now())
+  @@map("ai_model_catalog")
 }

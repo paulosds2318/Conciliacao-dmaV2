@@ -1,4 +1,5 @@
 "use client";
+import { actionLabel } from "@/lib/services/actions";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { personName } from "@/lib/person-name";
@@ -254,7 +255,7 @@ export function RequestAuditList({ embedded = false }: { embedded?: boolean }) {
                       <strong>{row.contractName}</strong>
                       <small className="subcell">{row.id}</small>
                     </td>
-                    <td>{row.actionType === "CONSIDERAR_DMA" ? "Considerar DMA" : "Desconsiderar DMA"}</td>
+                    <td>{actionLabel(row.actionType)}</td>
                     <td>
                       {row.requester.name}
                       <small className="subcell">{row.requester.email}</small>

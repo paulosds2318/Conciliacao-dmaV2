@@ -83,6 +83,7 @@ export function RequestManagement({ requestId, status, actionType, observations,
             <select value={action} onChange={(event) => setAction(event.target.value)}>
               <option value="CONSIDERAR_DMA">Considerar DMA</option>
               <option value="DESCONSIDERAR_DMA">Desconsiderar DMA</option>
+              <option value="DESCONSIDERAR_DMA_CARTAO">Desconsiderar (Proteção do cartão de crédito)</option>
             </select>
           </label>
           <label className="filter-field">

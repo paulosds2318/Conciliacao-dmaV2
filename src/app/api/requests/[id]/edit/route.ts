@@ -1,3 +1,4 @@
+import { isRequestAction } from "@/lib/services/actions";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isAllowed } from "@/lib/server/auth";
@@ -18,7 +19,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     return apiError("Esta solicitação só pode ser editada quando for devolvida pela análise para reabertura.", 409);
   const body = (await request.json().catch(() => null)) as { actionType?: unknown; observations?: unknown } | null;
   if (!body) return apiError("Informe os campos que deseja editar.");
-  if (body.actionType !== "CONSIDERAR_DMA" && body.actionType !== "DESCONSIDERAR_DMA") return apiError("Selecione uma ação DMA válida.");
+  if (!isRequestAction(body.actionType)) return apiError("Selecione uma ação DMA válida.");
   if (typeof body.observations !== "string" || body.observations.trim().length > 2000)
     return apiError("As observações devem ter até 2.000 caracteres.");
   const cleanedObservations = body.observations.trim();

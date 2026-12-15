@@ -53,7 +53,7 @@ const latestPartner = (alias: Prisma.Sql) => Prisma.sql`
 
 /** Nome exibido do parceiro, com as mesmas regras de `partnerName` (variações conhecidas unidas). */
 const partnerNameSql = (alias: Prisma.Sql) => Prisma.sql`
-  CASE WHEN ${alias}."actionType" = 'CONSIDERAR_DMA' THEN ${NO_VOUCHER}
+  CASE WHEN ${alias}."actionType" IN ('CONSIDERAR_DMA', 'DESCONSIDERAR_DMA_CARTAO') THEN ${NO_VOUCHER}
        WHEN coalesce(btrim(latest.partner), '') = '' THEN ${UNKNOWN_PARTNER}
        ELSE coalesce(
          (SELECT n.name FROM (VALUES ${Prisma.join(Object.entries(PARTNER_NAMES).map(([key, name]) => Prisma.sql`(${key}, ${name})`))}) AS n(key, name)

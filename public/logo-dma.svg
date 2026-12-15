@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" role="img" aria-label="Conciliação DMA">
+  <title>Conciliação DMA</title>
+  <rect x="2" y="4" width="48" height="48" rx="11" fill="#f20000"/>
+  <g fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 23h24M31 17l6 6-6 6"/>
+    <path d="M39 35H15M21 29l-6 6 6 6"/>
+  </g>
+  <g font-family="Nunito, 'Segoe UI', Arial, sans-serif" font-weight="800">
+    <text x="62" y="31" font-size="24" fill="#1f1f1f" letter-spacing="-0.5">Conciliação</text>
+    <text x="62" y="49" font-size="16" fill="#c20000" letter-spacing="3.2">DMA</text>
+  </g>
+</svg>

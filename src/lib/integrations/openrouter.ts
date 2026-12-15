@@ -26,6 +26,10 @@ export type DocumentComparison = {
   identity: DocumentIdentity;
   /** A IA avalia se o arquivo do voucher é, na verdade, um contrato de locação da Foco; nulo quando não deu para avaliar. */
   voucherIsContract?: boolean | null;
+  /** Valor em reais da caução (garantia no cartão) lido no contrato pela IA; nulo quando não aparece. */
+  depositAmount?: number | null;
+  /** Só na proteção do cartão de crédito: a caução do contrato foi conferida? (alerta para o administrador, não recusa) */
+  cardDeposit?: { found: number | null; ok: boolean };
   fields: Array<{ name: string; voucherValue?: string; contractValue?: string; match: boolean | null; evidence?: string }>;
   summary: string;
 };
