@@ -1498,10 +1498,13 @@ a:hover {
   line-height: 1.15;
   letter-spacing: -0.04em;
 }
+.dashboard-heading .eyebrow {
+  color: var(--foco-red-text);
+}
 .dashboard-heading p {
-  margin: 5px 0 0;
+  margin: 2px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 .dashboard-heading-actions {
   display: flex;
@@ -3230,9 +3233,9 @@ small {
   display: none;
 }
 
-.greeting-date {
-  margin: 4px 0 6px;
-  color: var(--muted);
+.dashboard-heading .greeting-date {
+  margin: 4px 0 0;
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
 }

@@ -86,7 +86,7 @@ export default async function HomePage() {
     <main className="shell dashboard-shell">
       <header className="dashboard-heading">
         <div>
-          <span className="eyebrow">{isAdmin ? "Painel administrativo" : "Área do atendente"}</span>
+          <span className="eyebrow">Foco Aluguel de Carros · Conciliação DMA</span>
           <h1>
             {welcome.greeting}, {firstName(personName(user.name, user.email))}
           </h1>
