@@ -121,6 +121,15 @@ export async function executeApprovedRequest(item: ApprovedRequest, approval: Ap
 
 /** Avisa quem abriu a solicitação do resultado; se a ação não foi aplicada, os administradores também ficam sabendo. */
 async function announceExecution(requestId: string, result: "COMPLETED" | "FAILED" | "UNCERTAIN") {
+  // O aviso nunca pode alterar o resultado da execução: um erro aqui não pode virar "falha" de uma ação que o Coral aplicou.
+  try {
+    await sendExecutionNotices(requestId, result);
+  } catch (error) {
+    console.error("[notificacao] não foi possível avisar o resultado da execução", error instanceof Error ? error.message : error);
+  }
+}
+
+async function sendExecutionNotices(requestId: string, result: "COMPLETED" | "FAILED" | "UNCERTAIN") {
   const item = await db.dmaRequest.findUnique({
     where: { id: requestId },
     select: { contractName: true, actionType: true, requesterId: true },
@@ -129,5 +138,5 @@ async function announceExecution(requestId: string, result: "COMPLETED" | "FAILE
   await resolveRequestNotices(requestId);
   if (result === "COMPLETED") return notifyUser(item.requesterId, approvedNotice(item), { requestId });
   await notifyUser(item.requesterId, executionProblemNotice(item, result === "UNCERTAIN", false), { requestId });
-  await notifyAdmins(executionProblemNotice(item, result === "UNCERTAIN", true), { requestId });
+  await notifyAdmins(executionProblemNotice(item, result === "UNCERTAIN", true), { requestId, exceptUserId: item.requesterId });
 }

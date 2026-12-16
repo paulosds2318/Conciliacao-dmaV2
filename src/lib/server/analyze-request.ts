@@ -12,7 +12,7 @@ import {
   getIdentityRejectionReasons,
   isPartnerAutoApprovable,
 } from "@/lib/server/identity-check";
-import { newRequestNotice, rejectedNotice } from "@/lib/notifications";
+import { analysisFailedNotice, newRequestNotice, rejectedNotice } from "@/lib/notifications";
 import { notifyAdmins, notifyUser } from "@/lib/server/notifications";
 import { getModelConfig } from "@/lib/server/ai-models";
 import { extractPdfText } from "@/lib/server/pdf-text";
@@ -112,6 +112,7 @@ export async function analyzeRequest(requestId: string, version: number, voucher
       db.auditEvent.create({ data: { requestId, event: "AI_ANALYSIS_FAILED", details: { version, message: message.slice(0, 500) } } }),
     ]);
     logAlert("ANALISE_FALHOU", requestId);
+    await announceAnalysisFailure(requestId);
     return { ok: false as const, error: message };
   }
   const { autoApprove, depositMissing, ...result } = analyzed;
@@ -137,8 +138,29 @@ async function autoApprovePartnerVoucher(requestId: string, version: number) {
   }
 }
 
+/** A análise falhou por erro (não por recusa): quem abriu precisa tentar de novo. */
+async function announceAnalysisFailure(requestId: string) {
+  try {
+    const item = await db.dmaRequest.findUnique({
+      where: { id: requestId },
+      select: { contractName: true, actionType: true, requesterId: true },
+    });
+    if (item) await notifyUser(item.requesterId, analysisFailedNotice(item), { requestId });
+  } catch (error) {
+    console.error("[notificacao] não foi possível avisar a falha da análise", error instanceof Error ? error.message : error);
+  }
+}
+
 /** Avisa quem precisa agir: os administradores (há solicitação para decidir) ou quem abriu (recusa na validação). */
 async function announceAnalysis(requestId: string, status: string, reasons: string[], autoApprove: boolean, depositMissing: boolean) {
+  try {
+    await sendAnalysisNotices(requestId, status, reasons, autoApprove, depositMissing);
+  } catch (error) {
+    console.error("[notificacao] não foi possível avisar o resultado da análise", error instanceof Error ? error.message : error);
+  }
+}
+
+async function sendAnalysisNotices(requestId: string, status: string, reasons: string[], autoApprove: boolean, depositMissing: boolean) {
   const item = await db.dmaRequest.findUnique({
     where: { id: requestId },
     select: { contractName: true, actionType: true, requesterId: true, requester: { select: { name: true } } },
@@ -147,5 +169,5 @@ async function announceAnalysis(requestId: string, status: string, reasons: stri
   if (status === "REJECTED") await notifyUser(item.requesterId, rejectedNotice(item, reasons.join(" ") || null, true), { requestId });
   // Aprovação automática segue direto para a execução: não há o que o administrador decidir.
   else if (status === "PENDING_REVIEW" && !autoApprove)
-    await notifyAdmins(newRequestNotice(item, item.requester.name, { depositMissing }), { requestId });
+    await notifyAdmins(newRequestNotice(item, item.requester.name, { depositMissing }), { requestId, exceptUserId: item.requesterId });
 }

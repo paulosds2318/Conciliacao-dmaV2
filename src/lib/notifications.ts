@@ -43,6 +43,24 @@ export const executionProblemNotice = (r: RequestRef, uncertain: boolean, admin:
   href: admin ? "/analise" : "/minhas-solicitacoes",
 });
 
+/** Para quem abriu: a análise automática dos documentos falhou e a solicitação espera uma nova tentativa. */
+export const analysisFailedNotice = (r: RequestRef): NotificationDraft => ({
+  kind: "ANALYSIS_FAILED",
+  title: "A análise não foi concluída",
+  message: `${subject(r.contractName, r.actionType)} · houve um erro na análise dos documentos; abra a solicitação e tente analisar de novo.`,
+  href: "/minhas-solicitacoes",
+});
+
+/** Para quem abriu: o administrador conferiu no Coral um resultado que estava incerto. */
+export const executionResolvedNotice = (r: RequestRef, applied: boolean): NotificationDraft => ({
+  kind: applied ? "REQUEST_APPROVED" : "EXECUTION_PROBLEM",
+  title: applied ? "Ação confirmada no Coral" : "A ação não foi aplicada",
+  message: applied
+    ? `${subject(r.contractName, r.actionType)} · o administrador conferiu e a ação foi concluída.`
+    : `${subject(r.contractName, r.actionType)} · o administrador conferiu e a ação não foi aplicada no Coral.`,
+  href: "/minhas-solicitacoes",
+});
+
 /** Para quem enviou a planilha: o processamento terminou. */
 export const batchFinishedNotice = (fileName: string, ok: boolean): NotificationDraft => ({
   kind: "BATCH_FINISHED",

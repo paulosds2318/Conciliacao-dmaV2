@@ -1,5 +1,7 @@
 import { logAlert } from "@/lib/server/alert-log";
 import { db } from "@/lib/db";
+import { analysisFailedNotice, executionProblemNotice } from "@/lib/notifications";
+import { notifyAdmins, notifyUser } from "@/lib/server/notifications";
 
 /** A análise (até 2 min) e o envio ao Coral (até 20 s) rodam em segundo plano; passado este prazo, o processo foi interrompido. */
 const STALE_AFTER_MS = 5 * 60 * 1000;
@@ -15,6 +17,7 @@ export async function recoverStaleRequests(where: { id?: string; requesterId?: s
     select: { id: true, status: true, version: true },
   });
   for (const item of stale) {
+    let recovered = false;
     await db.$transaction(async (tx) => {
       if (item.status === "ANALYZING") {
         const changed = await tx.dmaRequest.updateMany({
@@ -22,6 +25,7 @@ export async function recoverStaleRequests(where: { id?: string; requesterId?: s
           data: { status: "ANALYSIS_FAILED" },
         });
         if (changed.count) logAlert("PROCESSO_INTERROMPIDO", item.id);
+        recovered = changed.count > 0;
         if (changed.count)
           await tx.auditEvent.create({
             data: {
@@ -37,6 +41,7 @@ export async function recoverStaleRequests(where: { id?: string; requesterId?: s
         data: { status: "EXECUTION_UNCERTAIN" },
       });
       if (!changed.count) return;
+      recovered = true;
       logAlert("PROCESSO_INTERROMPIDO", item.id);
       await tx.executionAttempt.updateMany({
         where: { requestId: item.id, status: "IN_PROGRESS" },
@@ -50,5 +55,22 @@ export async function recoverStaleRequests(where: { id?: string; requesterId?: s
         },
       });
     });
+    if (recovered) await announceRecovery(item.id, item.status === "ANALYZING");
+  }
+}
+
+/** A solicitação saiu do processamento interrompido: quem abriu (e, se a ação ficou incerta, os administradores) precisa saber. */
+async function announceRecovery(requestId: string, analysis: boolean) {
+  try {
+    const item = await db.dmaRequest.findUnique({
+      where: { id: requestId },
+      select: { contractName: true, actionType: true, requesterId: true },
+    });
+    if (!item) return;
+    if (analysis) return await notifyUser(item.requesterId, analysisFailedNotice(item), { requestId });
+    await notifyUser(item.requesterId, executionProblemNotice(item, true, false), { requestId });
+    await notifyAdmins(executionProblemNotice(item, true, true), { requestId, exceptUserId: item.requesterId });
+  } catch (error) {
+    console.error("[notificacao] não foi possível avisar a recuperação", error instanceof Error ? error.message : error);
   }
 }

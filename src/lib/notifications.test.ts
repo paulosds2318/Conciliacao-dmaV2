@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { approvedNotice, batchFinishedNotice, executionProblemNotice, newRequestNotice, rejectedNotice } from "./notifications.ts";
+import {
+  analysisFailedNotice,
+  approvedNotice,
+  batchFinishedNotice,
+  executionProblemNotice,
+  executionResolvedNotice,
+  newRequestNotice,
+  rejectedNotice,
+} from "./notifications.ts";
 
 const request = { contractName: "CNF011109-26", actionType: "DESCONSIDERAR_DMA" };
 
@@ -31,4 +39,18 @@ test("falha na execução avisa com destinos diferentes para quem abriu e para o
 test("planilha concluída diferencia sucesso de pendências", () => {
   assert.equal(batchFinishedNotice("lote.xlsx", true).title, "Planilha concluída");
   assert.match(batchFinishedNotice("lote.xlsx", false).title, /pendências/);
+});
+
+test("análise que falhou leva quem abriu às suas solicitações para tentar de novo", () => {
+  const notice = analysisFailedNotice(request);
+  assert.equal(notice.kind, "ANALYSIS_FAILED");
+  assert.equal(notice.href, "/minhas-solicitacoes");
+  assert.match(notice.message, /analisar de novo/);
+});
+
+test("resultado incerto conferido pelo administrador informa se a ação foi aplicada", () => {
+  assert.match(executionResolvedNotice(request, true).title, /confirmada/);
+  assert.equal(executionResolvedNotice(request, true).kind, "REQUEST_APPROVED");
+  assert.match(executionResolvedNotice(request, false).title, /não foi aplicada/);
+  assert.equal(executionResolvedNotice(request, false).kind, "EXECUTION_PROBLEM");
 });

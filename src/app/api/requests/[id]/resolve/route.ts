@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isAllowed } from "@/lib/server/auth";
 import { apiError } from "@/lib/server/http";
+import { executionResolvedNotice } from "@/lib/notifications";
+import { notifyUser, resolveRequestNotices } from "@/lib/server/notifications";
 type Context = { params: Promise<{ id: string }> };
 /** O administrador confere no Coral e registra se uma ação com resultado não confirmado foi aplicada ou não. */
 export async function POST(request: Request, { params }: Context) {
@@ -26,5 +28,9 @@ export async function POST(request: Request, { params }: Context) {
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Não foi possível registrar o resultado.", 409);
   }
+  // O desfecho está definido: o aviso de problema dos administradores deixa de pedir ação e quem abriu fica sabendo.
+  await resolveRequestNotices(id, ["EXECUTION_PROBLEM"]);
+  const item = await db.dmaRequest.findUnique({ where: { id }, select: { contractName: true, actionType: true, requesterId: true } });
+  if (item) await notifyUser(item.requesterId, executionResolvedNotice(item, outcome === "APPLIED"), { requestId: id });
   return NextResponse.json({ status });
 }

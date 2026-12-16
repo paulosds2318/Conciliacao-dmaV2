@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isAllowed } from "@/lib/server/auth";
 import { apiError } from "@/lib/server/http";
+import { resolveRequestNotices } from "@/lib/server/notifications";
 import { ATTENDANT_MANAGEABLE_STATUSES } from "@/lib/services/request-policy";
 type Context = { params: Promise<{ id: string }> };
 const cancellableStatuses = ATTENDANT_MANAGEABLE_STATUSES;
@@ -24,6 +25,7 @@ export async function POST(request: Request, { params }: Context) {
         data: { requestId: id, actorId: user.id, event: "REQUEST_CANCELLED", details: { previousStatus: item.status, reason } },
       });
     });
+    await resolveRequestNotices(id);
     return NextResponse.json({ status: "CANCELLED" });
   } catch (error) {
     return apiError(error instanceof Error ? error.message : "Não foi possível cancelar a solicitação.", 409);
