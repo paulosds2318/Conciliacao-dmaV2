@@ -324,9 +324,30 @@ a {
   }
 
   html[data-menu="collapsed"] .menu-nav .menu-label,
-  html[data-menu="collapsed"] .menu-nav .menu-group,
-  html[data-menu="collapsed"] .menu-nav .menu-brand-text {
+  html[data-menu="collapsed"] .menu-nav .menu-group {
     display: none;
+  }
+
+  /* Recolhido: o texto da logo continua visível, empilhado abaixo do símbolo e em tamanho menor. */
+  html[data-menu="collapsed"] .menu-nav .menu-brand {
+    flex-direction: column;
+    gap: 4px;
+    height: 88px;
+  }
+
+  html[data-menu="collapsed"] .menu-nav .menu-brand-text {
+    align-items: center;
+    line-height: 1.1;
+  }
+
+  html[data-menu="collapsed"] .menu-nav .menu-brand-text .brand-name {
+    font-size: 12px;
+    letter-spacing: -0.03em;
+  }
+
+  html[data-menu="collapsed"] .menu-nav .menu-brand-text .brand-sub {
+    font-size: 11px;
+    letter-spacing: 0.14em;
   }
 
   html[data-menu="collapsed"] .menu-nav .menu-link,
@@ -2429,9 +2450,15 @@ small {
   }
 
   .login-symbol,
-  .login-panel-copy p,
-  .login-panel-foot {
+  .login-panel-copy p {
     display: none;
+  }
+
+  /* A assinatura continua no canto inferior esquerdo da faixa vermelha. */
+  .login-panel-foot {
+    position: absolute;
+    bottom: 20px;
+    left: 28px;
   }
 
   /* Na faixa do celular a marca já diz o nome; o título continua na página, só que sem aparecer. */
@@ -3172,4 +3199,34 @@ small {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px 12px;
+}
+
+/* Assinatura no rodapé do menu, no estilo do portal da DUO */
+.duo-credit {
+  margin: 0 0 4px;
+  padding: 4px 12px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.duo-credit strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.duo-credit span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+:root[data-menu="collapsed"] .duo-credit {
+  display: none;
+}
+
+.greeting-date {
+  margin: 4px 0 6px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
 }

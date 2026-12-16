@@ -27,7 +27,7 @@ describe("tour guiado por perfil", () => {
   it("cada passo aponta para um item que existe no menu daquele perfil (ou para o perfil, ou para o centro)", () => {
     for (const role of ROLES) {
       for (const step of TOUR_STEPS.filter((s) => canSee(role, s.audience))) {
-        if (!step.target || step.target === "perfil") continue;
+        if (!step.target || step.target === "perfil" || step.target === "notificacoes") continue;
         assert.ok(hrefs(role).includes(step.target), `${role}: o passo “${step.title}” aponta para ${step.target}, que não está no menu`);
       }
     }

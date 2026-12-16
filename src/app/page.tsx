@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/server/auth";
+import { personName } from "@/lib/person-name";
+import { firstName, greetingNow } from "@/lib/greeting";
 import { RefreshPageButton } from "@/components/refresh-page-button";
 import { ACTION_LABELS } from "@/lib/services/actions";
 import { REQUEST_STATUS_LABELS } from "@/lib/services/request-status";
@@ -18,6 +20,7 @@ export default async function HomePage() {
   if (!user) redirect("/login");
 
   const isAdmin = user.role === "admin";
+  const welcome = greetingNow();
   const scope = isAdmin ? {} : { requesterId: user.id };
   const [total, pending, completed, corrections, recent] = await Promise.all([
     db.dmaRequest.count({ where: scope }),
@@ -84,7 +87,10 @@ export default async function HomePage() {
       <header className="dashboard-heading">
         <div>
           <span className="eyebrow">{isAdmin ? "Painel administrativo" : "Área do atendente"}</span>
-          <h1>Conciliação DMA</h1>
+          <h1>
+            {welcome.greeting}, {firstName(personName(user.name, user.email))}
+          </h1>
+          <p className="greeting-date">{welcome.date}</p>
           <p>
             {isAdmin
               ? "Acompanhe as solicitações e gerencie as ações da equipe."

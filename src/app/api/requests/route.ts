@@ -41,10 +41,13 @@ export async function GET() {
     requests: requests.map(({ auditEvents, ...item }) => ({
       ...item,
       auditEvents: auditEvents.filter((event) => event.event === "REQUEST_REOPENED"),
-      autoApproved: wasAutoApproved(
-        auditEvents.find((event) => event.event === "REQUEST_AUTO_APPROVED_EXECUTION_STARTED")?.createdAt,
-        item.decisions[0]?.createdAt,
-      ),
+      // Só o administrador vê que a aprovação foi automática; para o atendente ela é uma aprovação como outra qualquer.
+      autoApproved:
+        user.role === "admin" &&
+        wasAutoApproved(
+          auditEvents.find((event) => event.event === "REQUEST_AUTO_APPROVED_EXECUTION_STARTED")?.createdAt,
+          item.decisions[0]?.createdAt,
+        ),
     })),
   });
 }

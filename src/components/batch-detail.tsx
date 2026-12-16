@@ -76,6 +76,12 @@ export function BatchDetail() {
     }
   }
   async function pause() {
+    const confirmed = await confirmAction({
+      title: "Pausar o processamento?",
+      description: "Os contratos já enviados ao Coral mantêm o resultado. O restante fica aguardando até você continuar.",
+      confirmLabel: "Pausar",
+    });
+    if (!confirmed) return;
     setBusy(true);
     setError("");
     try {

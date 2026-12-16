@@ -9,12 +9,11 @@ const prefixes: Record<SubmissionKind, string> = {
 
 const outcomes: Record<string, string> = {
   PENDING_REVIEW: "Os documentos conferem e a solicitação está aguardando aprovação do administrador.",
-  COMPLETED: "Os documentos conferem e a solicitação foi aprovada automaticamente. A ação foi concluída no Coral.",
-  EXECUTING: "Os documentos conferem e a solicitação foi aprovada automaticamente. A ação está sendo executada no Coral.",
-  EXECUTION_FAILED:
-    "Os documentos conferem e a solicitação foi aprovada automaticamente, mas o Coral recusou a ação. Consulte o detalhe no histórico.",
+  COMPLETED: "Os documentos conferem e a solicitação foi aprovada. A ação foi concluída no Coral.",
+  EXECUTING: "Os documentos conferem e a solicitação foi aprovada. A ação está sendo executada no Coral.",
+  EXECUTION_FAILED: "Os documentos conferem e a solicitação foi aprovada, mas o Coral recusou a ação. Consulte o detalhe no histórico.",
   EXECUTION_UNCERTAIN:
-    "Os documentos conferem e a solicitação foi aprovada automaticamente, mas o Coral não confirmou o resultado. Não reenvie; avise o administrador.",
+    "Os documentos conferem e a solicitação foi aprovada, mas o Coral não confirmou o resultado. Não reenvie; avise o administrador.",
   REJECTED: "A análise automática encontrou divergências e recusou a solicitação. Consulte o motivo, corrija os documentos e reabra.",
   ANALYSIS_FAILED: "A análise automática não foi concluída. Consulte o detalhe e tente novamente.",
 };

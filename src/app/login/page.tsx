@@ -25,7 +25,7 @@ export default function LoginPage() {
           </h1>
           <p>Portal seguro de validação de solicitações</p>
         </div>
-        <p className="login-panel-foot">Foco Aluguel de Carros</p>
+        <p className="login-panel-foot">DUO Technology · Grupo Foco</p>
       </section>
       <section className="login-side">
         <div className="login-card" role="group" aria-labelledby="login-title">

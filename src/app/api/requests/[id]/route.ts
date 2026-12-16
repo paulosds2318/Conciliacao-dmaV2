@@ -23,8 +23,22 @@ export async function GET(_request: Request, { params }: Context) {
   });
   if (!item) return apiError("Solicitação não encontrada.", 404);
   if (user.role === "attendant" && item.requesterId !== user.id) return apiError("Sem acesso a esta solicitação.", 403);
+  // Só o administrador vê que a aprovação foi automática (e o motivo dela): para o atendente é uma aprovação como outra qualquer.
+  const auditEvents =
+    user.role === "admin"
+      ? item.auditEvents
+      : item.auditEvents.map((event) =>
+          event.event === "REQUEST_AUTO_APPROVED_EXECUTION_STARTED"
+            ? {
+                ...event,
+                event: "REQUEST_APPROVED_EXECUTION_STARTED",
+                details: { version: (event.details as { version?: number } | null)?.version ?? item.version },
+              }
+            : event,
+        );
   const request = {
     ...item,
+    auditEvents,
     analyses: item.analyses.map((analysis) => ({ ...analysis, comparison: correctStoredNameComparison(analysis.comparison) })),
   };
   return NextResponse.json({ request });

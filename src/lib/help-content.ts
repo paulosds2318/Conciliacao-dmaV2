@@ -97,8 +97,22 @@ export const TOUR_STEPS: TourStep[] = [
     audience: "admin",
   },
   {
+    title: "Notificações",
+    text: "O sininho avisa quando uma solicitação for aprovada, reprovada ou tiver problema na execução. Clique num aviso para abrir a tela e marcá-lo como lido. Os avisos lidos somem sozinhos depois de 7 dias.",
+    target: "notificacoes",
+    help: "notificacoes",
+    audience: "attendant",
+  },
+  {
+    title: "Notificações",
+    text: "O sininho avisa quando chega uma solicitação nova para analisar, quando uma ação falha, quando uma planilha termina e quando o gasto com IA chega a 80% e 100% do limite. Clique num aviso para abrir a tela. Se outro administrador decidir a solicitação, o aviso é marcado como lido.",
+    target: "notificacoes",
+    help: "notificacoes",
+    audience: "admin",
+  },
+  {
     title: "Seu perfil",
-    text: "Aqui você troca o tema (claro ou escuro), abre a Central de ajuda, refaz este tour e sai do sistema. Por segurança, a sessão encerra sozinha depois de 30 minutos sem atividade.",
+    text: "Aqui você troca o tema (claro ou escuro), abre a Central de ajuda, refaz este tour e sai do sistema (antes de sair, o sistema pede a sua confirmação). Por segurança, a sessão encerra sozinha depois de 30 minutos sem atividade.",
     target: "perfil",
     help: "sessao",
   },
@@ -234,12 +248,23 @@ export const HELP_AREAS: HelpArea[] = [
     doesNot: ["Não refaz análises já feitas: para isso use “Reanalisar” na solicitação."],
   },
   {
+    id: "notificacoes",
+    title: "Notificações",
+    does: [
+      "Mostra no sininho, no canto direito do topo, os avisos que são seus: o atendente recebe o resultado das solicitações; o administrador recebe as solicitações novas, falhas, planilhas concluídas e alertas de custo da IA.",
+      "Ao clicar num aviso, abre a tela certa e o marca como lido. Também dá para marcar todos como lidos ou limpar os já lidos (com confirmação).",
+      "Apaga sozinho os avisos lidos há mais de 7 dias.",
+    ],
+    doesNot: ["Não envia e-mail: os avisos aparecem só dentro do sistema."],
+  },
+  {
     id: "sessao",
     title: "Sessão e histórico",
     does: [
       "Encerra a sessão depois de 30 minutos sem atividade, e você entra de novo.",
       "Guarda o histórico de cada solicitação: quem fez o quê e quando.",
       "Permite trocar entre o tema claro e o escuro no menu do perfil.",
+      "Pede confirmação antes de sair da conta e antes de qualquer ação que altera dados.",
     ],
     doesNot: ["Não mostra dados de lojas fora do seu acesso."],
   },
@@ -279,7 +304,7 @@ export const HELP_FAQ: Faq[] = [
   },
   {
     q: "Posso desconsiderar o DMA sem voucher?",
-    a: "Não. Desconsiderar DMA exige voucher e contrato. Considerar DMA exige somente o contrato.",
+    a: "Depende da ação. Desconsiderar DMA exige voucher e contrato. Considerar DMA e Desconsiderar (Proteção do cartão de crédito) exigem somente o contrato.",
     audience: "attendant",
   },
   {

@@ -190,4 +190,26 @@ export async function runFlows({ page, base, docs, password, report }) {
   await page.sleep(1200);
   const after = await page.evaluate(`document.querySelector(".bell-badge")?.innerText ?? "0"`);
   check("clicar no aviso marca como lido", Number(after) === Number(badge) - 1, `${badge} -> ${after}`);
+
+  // ===== F. Saudação, assinatura da DUO e confirmação ao sair =====
+  await page.navigate(`${base}/`);
+  const heading = await page.text("main h1");
+  check("início: saudação com o nome da pessoa", /^(Bom dia|Boa tarde|Boa noite), \S+/.test(heading), heading);
+  check("início: data por extenso abaixo da saudação", /(segunda|terça|quarta|quinta|sexta)-feira|sábado|domingo/.test(await page.text(".greeting-date")));
+  check("rodapé do menu: Conciliação — Gestão de ações DMA", (await page.text(".duo-credit")).includes("Gestão de ações DMA"));
+  await page.evaluate(`document.querySelector(".profile-btn").click()`);
+  await page.sleep(300);
+  await page.click("Sair", 'document.querySelector(".profile-dropdown")');
+  await page.sleep(600);
+  check("sair: pede confirmação antes", (await page.text('[role="dialog"]')).includes("Sair da conta?"));
+  await page.click("Voltar", 'document.querySelector("[role=dialog]")');
+  await page.sleep(500);
+  check("sair: cancelar mantém a sessão", (await page.evaluate("location.pathname")) === "/");
+  await page.evaluate(`document.querySelector(".profile-btn").click()`);
+  await page.sleep(300);
+  await page.click("Sair", 'document.querySelector(".profile-dropdown")');
+  await page.sleep(600);
+  await page.click("Sair", 'document.querySelector("[role=dialog]")');
+  check("sair: confirmar volta para o login", await page.waitFor(`location.pathname === "/login"`, 15000));
+  check("login: assinatura DUO Technology · Grupo Foco", (await page.text(".login-panel-foot")).toLowerCase().includes("duo technology · grupo foco"));
 }

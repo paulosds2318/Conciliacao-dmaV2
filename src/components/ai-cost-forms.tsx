@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { useConfirmation } from "@/components/confirmation-provider";
 import { FormEvent, useState } from "react";
 
 /** Formulário pequeno que grava um valor (limite do mês ou cotação) e recarrega a tela. */
@@ -10,6 +11,8 @@ function ValueForm({
   placeholder,
   initial,
   submit,
+  confirmTitle,
+  confirmText,
 }: {
   endpoint: string;
   field: string;
@@ -17,15 +20,20 @@ function ValueForm({
   placeholder: string;
   initial: string;
   submit: string;
+  confirmTitle: string;
+  confirmText: string;
 }) {
   const router = useRouter();
+  const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
+    if (!(await confirm({ title: confirmTitle, description: confirmText, confirmLabel: submit }))) return;
     setBusy(true);
     setMessage(null);
-    const value = String(new FormData(event.currentTarget).get(field) ?? "");
+    const value = String(new FormData(form).get(field) ?? "");
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -66,6 +74,8 @@ export const BudgetForm = ({ initial }: { initial: string }) => (
     placeholder="500,00"
     initial={initial}
     submit="Salvar limite"
+    confirmTitle="Salvar o limite mensal?"
+    confirmText="O novo limite vale para o mês atual e zera os alertas de 80% e 100% já enviados."
   />
 );
 export const FxForm = () => (
@@ -76,5 +86,7 @@ export const FxForm = () => (
     placeholder="Usar a PTAX automática"
     initial=""
     submit="Salvar cotação"
+    confirmTitle="Salvar a cotação do dólar?"
+    confirmText="A cotação vale a partir de hoje para os próximos custos; o histórico já registrado não muda. Cotação vazia volta a usar a PTAX."
   />
 );

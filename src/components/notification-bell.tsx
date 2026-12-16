@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { useConfirmation } from "@/components/confirmation-provider";
 import { useEffect, useRef, useState } from "react";
 
 type Item = { id: string; kind: string; title: string; message: string; href: string | null; readAt: string | null; createdAt: string };
@@ -15,6 +16,7 @@ const when = (iso: string) =>
  */
 export function NotificationBell() {
   const router = useRouter();
+  const confirm = useConfirmation();
   const [items, setItems] = useState<Item[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -78,6 +80,13 @@ export function NotificationBell() {
   }
 
   async function clearRead() {
+    const confirmed = await confirm({
+      title: "Limpar notificações lidas?",
+      description: "As notificações já lidas serão apagadas da sua lista. Essa ação não pode ser desfeita.",
+      confirmLabel: "Limpar lidas",
+      danger: true,
+    });
+    if (!confirmed) return;
     await fetch("/api/notifications/clear", { method: "POST" }).catch(() => undefined);
     void load();
   }
@@ -96,6 +105,7 @@ export function NotificationBell() {
         className="bell-btn"
         aria-expanded={open}
         aria-haspopup="true"
+        data-tour="notificacoes"
         aria-label={unread ? `Notificações: ${unread} não lidas` : "Notificações"}
         onClick={() => {
           if (!open) void load();

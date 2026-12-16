@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { useConfirmation } from "@/components/confirmation-provider";
 import { FormEvent, useState } from "react";
 
 type Message = { ok: boolean; text: string } | null;
@@ -15,13 +16,22 @@ export function ModelsForm({
   models: Array<{ id: string; name: string }>;
 }) {
   const router = useRouter();
+  const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
+    const confirmed = await confirm({
+      title: "Trocar o modelo de IA?",
+      description:
+        "A troca vale para as próximas análises de voucher e contrato e fica registrada no histórico. As análises já feitas não mudam.",
+      confirmLabel: "Trocar modelo",
+    });
+    if (!confirmed) return;
     setBusy(true);
     setMessage(null);
-    const data = new FormData(event.currentTarget);
+    const data = new FormData(form);
     const response = await fetch("/api/admin/ia/models", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -67,9 +77,16 @@ export function ModelsForm({
 
 export function SyncModelsButton() {
   const router = useRouter();
+  const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   async function sync() {
+    const confirmed = await confirm({
+      title: "Sincronizar os modelos?",
+      description: "A lista de modelos disponíveis será atualizada a partir do OpenRouter.",
+      confirmLabel: "Sincronizar",
+    });
+    if (!confirmed) return;
     setBusy(true);
     setMessage(null);
     const response = await fetch("/api/admin/ia/models/sync", { method: "POST" }).catch(() => null);

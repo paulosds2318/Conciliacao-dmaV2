@@ -35,7 +35,7 @@ export function ProfileMenu({
   email: string;
   roleLabel: string;
   isAdmin: boolean;
-  onSignOut: () => void;
+  onSignOut: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandSymbol, BrandWordmark } from "@/components/brand-logo";
+import { useConfirmation } from "@/components/confirmation-provider";
 import { NotificationBell } from "@/components/notification-bell";
 import { ProfileMenu } from "@/components/profile-menu";
 import { Tour } from "@/components/tour";
@@ -95,6 +96,7 @@ function CollapseButton() {
  * com o menu do perfil, e o conteúdo ao lado. O login não usa o casco: tem o próprio painel dividido.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const confirm = useConfirmation();
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -160,6 +162,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div className="menu-foot">
+            <p className="duo-credit">
+              <strong>Conciliação</strong> <span>— Gestão de ações DMA</span>
+            </p>
             {loggedIn && (
               <Link
                 href="/ajuda"
@@ -185,16 +190,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 email={user?.email ?? ""}
                 roleLabel={roleLabel}
                 isAdmin={isAdmin}
-                onSignOut={() =>
-                  signOut({
+                onSignOut={async () => {
+                  const confirmed = await confirm({
+                    title: "Sair da conta?",
+                    description: "Você será desconectado e precisará entrar novamente para continuar.",
+                    confirmLabel: "Sair",
+                  });
+                  if (!confirmed) return;
+                  await signOut({
                     fetchOptions: {
                       onSuccess: () => {
                         router.replace("/login");
                         router.refresh();
                       },
                     },
-                  })
-                }
+                  });
+                }}
               />
             )}
             {loggedIn && <NotificationBell />}

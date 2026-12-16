@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useConfirmation } from "@/components/confirmation-provider";
 import { FileAttachmentField } from "@/components/file-attachment-field";
 import { RefreshPageButton } from "@/components/refresh-page-button";
 
@@ -10,6 +11,7 @@ type ActionMode = "single" | "spreadsheet";
 
 export function ManualActionForm() {
   const router = useRouter();
+  const confirmAction = useConfirmation();
   const [mode, setMode] = useState<ActionMode>("single");
   const [contractNumber, setContractNumber] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -64,6 +66,12 @@ export function ManualActionForm() {
       return;
     }
 
+    const confirmed = await confirmAction({
+      title: "Preparar a ação?",
+      description: "Vamos conferir os contratos e abrir a tela de acompanhamento. Nada é enviado ao Coral até você confirmar o início do processamento.",
+      confirmLabel: "Preparar",
+    });
+    if (!confirmed) return;
     setBusy(true);
     setError("");
     const form = new FormData();
