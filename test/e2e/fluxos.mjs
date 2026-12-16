@@ -196,7 +196,7 @@ export async function runFlows({ page, base, docs, password, report }) {
   const heading = await page.text("main h1");
   check("início: saudação com o nome da pessoa", /^(Bom dia|Boa tarde|Boa noite), \S+/.test(heading), heading);
   check("início: data por extenso abaixo da saudação", /(segunda|terça|quarta|quinta|sexta)-feira|sábado|domingo/.test(await page.text(".greeting-date")));
-  check("rodapé do menu: Conciliação — Gestão de ações DMA", (await page.text(".duo-credit")).includes("Gestão de ações DMA"));
+  check("rodapé do menu: Conciliação DMA — Gestão de ações", (await page.text(".duo-credit")).includes("Gestão de ações"));
   await page.evaluate(`document.querySelector(".profile-btn").click()`);
   await page.sleep(300);
   await page.click("Sair", 'document.querySelector(".profile-dropdown")');

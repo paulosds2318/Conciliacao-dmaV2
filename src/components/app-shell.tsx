@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="menu-foot">
             <p className="duo-credit">
-              <strong>Conciliação</strong> <span>— Gestão de ações DMA</span>
+              <strong>Conciliação</strong> <em>DMA</em> <span>— Gestão de ações</span>
             </p>
             {loggedIn && (
               <Link

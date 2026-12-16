@@ -3215,9 +3215,15 @@ small {
   font-weight: 800;
 }
 
+.duo-credit em {
+  color: var(--foco-red-text);
+  font-style: normal;
+  font-weight: 800;
+}
+
 .duo-credit span {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 :root[data-menu="collapsed"] .duo-credit {
