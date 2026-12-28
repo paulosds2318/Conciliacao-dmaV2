@@ -77,7 +77,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: "Gestão de usuários",
-    text: "Crie contas, defina o perfil de cada pessoa (administrador ou atendente) e as lojas de cada atendente. Não existe cadastro aberto: só o administrador cria acessos.",
+    text: "Crie contas, defina o perfil de cada pessoa (administrador ou atendente) e as lojas de cada atendente, e desative ou reative acessos. Cada alteração pede a sua confirmação. Não existe cadastro aberto: só o administrador cria acessos.",
     target: "/gestao-usuarios",
     help: "gestao-usuarios",
     audience: "admin",
@@ -219,6 +219,7 @@ export const HELP_AREAS: HelpArea[] = [
     does: [
       "Cria contas de usuário.",
       "Define o perfil de cada pessoa (administrador ou atendente) e as lojas de cada atendente. Administradores têm acesso a todas as lojas.",
+      "Desativa e reativa o acesso de uma pessoa, sempre com confirmação.",
     ],
     doesNot: ["Não permite que a própria pessoa crie conta: só o administrador cria acessos."],
   },
@@ -271,6 +272,10 @@ export const HELP_AREAS: HelpArea[] = [
 ];
 
 export const HELP_FAQ: Faq[] = [
+  {
+    q: "Por que o sistema abre um pop-up pedindo confirmação?",
+    a: "Antes de sair da conta e de qualquer ação importante ou que não dá para desfazer (enviar ou aprovar solicitações, aprovar em lote, enviar planilha ao Coral, cancelar, excluir, desativar acesso, trocar modelo de IA), o sistema pergunta se você tem certeza. Leia o aviso e clique em Confirmar para seguir ou em Voltar para desistir: nada é feito antes da sua confirmação. Botões comuns de salvar e as consultas não pedem confirmação.",
+  },
   {
     q: "O que significa “Premiável: Sim, necessário voucher para exclusão”?",
     a: "O contrato é premiável, mas, para desconsiderar o DMA dele, o Coral exige o voucher. O sistema mostra o que o Coral informa para o contrato.",
