@@ -2259,6 +2259,8 @@ small {
   --auth-title: #4d0000;
   --auth-input: #fdeded;
   --auth-symbol-opacity: 0.17;
+  --auth-logo: #ffffff;
+  --auth-logo-mark: #f20000;
 }
 
 :root[data-theme="dark"] {
@@ -2268,6 +2270,8 @@ small {
   --auth-title: #ffffff;
   --auth-input: #28282d;
   --auth-symbol-opacity: 0.06;
+  --auth-logo: #f20000;
+  --auth-logo-mark: #ffffff;
 }
 
 .login-split {
@@ -2311,6 +2315,15 @@ small {
 .login-panel-brand .brand-symbol {
   width: 56px;
   height: 56px;
+}
+
+/* Como no FocoJur: no tema escuro o quadrado da logo fica vermelho e o símbolo branco. */
+.login-panel-brand .brand-symbol rect {
+  fill: var(--auth-logo);
+}
+
+.login-panel-brand .brand-symbol g {
+  stroke: var(--auth-logo-mark);
 }
 
 .login-panel-brand .brand-name {
