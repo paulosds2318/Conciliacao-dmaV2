@@ -98,7 +98,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: "Notificações",
-    text: "O sininho avisa quando uma solicitação for aprovada, reprovada ou tiver problema na execução. Clique num aviso para abrir a tela e marcá-lo como lido. Os avisos lidos somem sozinhos depois de 7 dias.",
+    text: "O sininho avisa quando uma solicitação for aprovada, reprovada ou tiver problema na execução. Clique num aviso para abrir a tela e marcá-lo como lido. Os avisos lidos somem sozinhos depois de 7 dias, e os que ninguém abriu, depois de 30 dias.",
     target: "notificacoes",
     help: "notificacoes",
     audience: "attendant",
@@ -254,7 +254,7 @@ export const HELP_AREAS: HelpArea[] = [
     does: [
       "Mostra no sininho, no canto direito do topo, os avisos que são seus: o atendente recebe o resultado das solicitações; o administrador recebe as solicitações novas, falhas, planilhas concluídas e alertas de custo da IA.",
       "Ao clicar num aviso, abre a tela certa e o marca como lido. Também dá para marcar todos como lidos ou limpar os já lidos (com confirmação).",
-      "Apaga sozinho os avisos lidos há mais de 7 dias.",
+      "Apaga sozinho os avisos lidos há mais de 7 dias e os não lidos com mais de 30 dias.",
     ],
     doesNot: ["Não envia e-mail: os avisos aparecem só dentro do sistema."],
   },
